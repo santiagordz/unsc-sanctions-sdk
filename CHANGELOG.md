@@ -1,0 +1,21 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.1.0] - 2026-12-21
+
+### Added
+
+- `UNSCSanctionsClient`: typed client for the official UNSC Consolidated List XML (`https://scsanctions.un.org/resources/xml/{lang}/consolidated.xml`).
+  - `getList()`, `getRawXml()`, `getMetadata()`, `getIndividuals()`, `getEntities()`.
+  - `getByReferenceNumber()`, `getByDataId()`, `getCommittees()`, `getNationalities()`.
+  - `search()` and `clearCache()`.
+  - In-memory caching with configurable TTL (`cacheTtlMs`, default 1 hour), `ETag` / `If-None-Match` revalidation and `forceRefresh`.
+  - Support for all six published languages: `en`, `ar`, `ch`, `fr`, `ru`, `sp`.
+- `parseConsolidatedXml()`: pure parser covering every field of `<INDIVIDUAL>` and `<ENTITY>`, skipping empty placeholder elements.
+- `searchConsolidatedList()`: offline screening with Unicode/diacritic-insensitive fuzzy matching (token + Jaro-Winkler/Levenshtein hybrid) across primary names, aliases and original-script names; filters for `type`, `committee` / `unListType`, `referenceNumber`, `nationality`, `country`, `documentNumber`, `listedAfter`, `listedBefore`, `minScore` (default 80) and `limit`; `score: null` for filter-only searches.
+- Errors: `UNSCError`, `UNSCHTTPError`, `UNSCValidationError`.
+- Unit tests with a real XML fixture, live smoke test (`npm run test:live`) and example (`examples/basic-screening.ts`).

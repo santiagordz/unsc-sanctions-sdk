@@ -1,0 +1,69 @@
+{
+  "name": "unsc-sanctions-sdk",
+  "version": "0.1.0",
+  "description": "Typed TypeScript SDK for the United Nations Security Council (UNSC) Consolidated Sanctions List, with offline parsing and fuzzy sanctions screening.",
+  "keywords": [
+    "unsc",
+    "un",
+    "united-nations",
+    "security-council",
+    "sanctions",
+    "consolidated-list",
+    "compliance",
+    "aml",
+    "kyc",
+    "screening",
+    "typescript",
+    "sdk"
+  ],
+  "homepage": "https://github.com/santiagordz/unsc-sanctions-sdk#readme",
+  "bugs": {
+    "url": "https://github.com/santiagordz/unsc-sanctions-sdk/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/santiagordz/unsc-sanctions-sdk.git"
+  },
+  "license": "MIT",
+  "author": "Santiago Rodriguez",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
+    "typecheck": "tsc --noEmit -p tsconfig.json && npm run build && tsc --noEmit -p tsconfig.examples.json",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "check": "npm run typecheck && npm test",
+    "test:live": "npm run build && node scripts/live-test.mjs",
+    "example": "npm run build && node --experimental-strip-types examples/basic-screening.ts",
+    "prepublishOnly": "npm run clean && npm run typecheck && npm test"
+  },
+  "dependencies": {
+    "cheerio": "^1.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "typescript": "^5.6.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

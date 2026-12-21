@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Build output (dist/ is committed so installs directly from GitHub work
+# even when package managers block the prepare/build script)
+*.tsbuildinfo
+
+# Package tarballs
+*.tgz
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Captured traffic (may contain cookies and session state)
+*.har
+
+# Logs
+npm-debug.log*
+pnpm-debug.log*
+yarn-error.log*
+*.log
+
+# Editors / OS
+.DS_Store
+.idea/
+.vscode/
+coverage/
