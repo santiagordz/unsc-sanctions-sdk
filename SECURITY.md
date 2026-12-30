@@ -1,16 +1,10 @@
 # Security
 
-## Supported versions
-
-| Version | Supported |
-| ------- | --------- |
-| 0.1.x   | Yes       |
-
 ## Reporting a vulnerability
 
-Do not open a public GitHub issue that includes a full exploit or sensitive details.
+Do not open a public issue for a security vulnerability. Contact the maintainer, Santiago Rodriguez, through the contact details on his GitHub profile: [@santiagordz](https://github.com/santiagordz).
 
-This repository does not currently have private vulnerability reporting enabled, and no security contact email is published in the project files. Prefer a private channel once the maintainer publishes one. For non-security bugs, use [GitHub Issues](https://github.com/santiagordz/unsc-sanctions-sdk/issues).
+Include a description of the issue, steps to reproduce it, the affected versions, and any suggested fix.
 
 ## Notes for users
 
