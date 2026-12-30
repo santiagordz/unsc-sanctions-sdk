@@ -20,7 +20,7 @@ test("downloads and parses the list, exposing metadata with ETag and Last-Modifi
   assert.equal(list.entities.length, 3);
   assert.equal(mock.calls.length, 1);
   assert.equal(mock.calls[0].url, "https://scsanctions.un.org/resources/xml/en/consolidated.xml");
-  assert.equal(mock.calls[0].headers["User-Agent"], "unsc-sanctions-sdk/0.1.0");
+  assert.equal(mock.calls[0].headers["User-Agent"], "unsc-sanctions-sdk/0.1.1");
 
   const meta = await client.getMetadata();
   assert.equal(meta.dateGenerated, "2026-12-20T00:00:00.927Z");

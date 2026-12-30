@@ -33,7 +33,7 @@ export const UNSC_LANGUAGES: readonly UnscLanguage[] = ["en", "ar", "ch", "fr", 
 /** Default in-memory cache lifetime: 1 hour. */
 export const DEFAULT_CACHE_TTL_MS = 60 * 60 * 1000;
 
-const VERSION = "0.1.0";
+const VERSION = "0.1.1";
 const DEFAULT_UA = `unsc-sanctions-sdk/${VERSION}`;
 
 interface CacheEntry {

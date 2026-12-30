@@ -17,7 +17,7 @@ export const UNSC_BASE_URL = "https://scsanctions.un.org";
 export const UNSC_LANGUAGES = ["en", "ar", "ch", "fr", "ru", "sp"];
 /** Default in-memory cache lifetime: 1 hour. */
 export const DEFAULT_CACHE_TTL_MS = 60 * 60 * 1000;
-const VERSION = "0.1.0";
+const VERSION = "0.1.1";
 const DEFAULT_UA = `unsc-sanctions-sdk/${VERSION}`;
 /** Builds the official XML URL for a language. */
 export function consolidatedXmlUrl(baseUrl = UNSC_BASE_URL, language = "en") {
