@@ -6,7 +6,6 @@ This is an unofficial project. It is not affiliated with, endorsed by, or suppor
 
 ## Status and requirements
 
-- Version: `0.1.0` (initial release)
 - Runtime: Node.js 20 or newer (`engines.node` is `>=20`)
 - Module format: ESM
 - License: [MIT](./LICENSE)
