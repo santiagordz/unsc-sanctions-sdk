@@ -265,4 +265,4 @@ interface UNSCSanctionsClientOptions {
 }
 ```
 
-Defaults and validation are documented under [UNSCSanctionsClient](./client.md#unscsanctionsclient).
+Defaults are listed in [Configure the client](../guides/configure-the-client.md). Validation errors are listed under [UNSCSanctionsClient](./client.md#unscsanctionsclient).
