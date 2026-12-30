@@ -1,17 +1,16 @@
 # Contributing
 
-Thanks for your interest in improving `unsc-sanctions-sdk`!
-
-## Getting started
+## Development setup
 
 1. Fork the repository and clone your fork.
-2. Install dependencies (Node.js 20+):
+2. Use Node.js 20 or newer.
+3. Install dependencies:
 
    ```bash
    npm install
    ```
 
-3. Create a branch for your change:
+4. Create a branch for your change:
 
    ```bash
    git checkout -b my-change
@@ -19,7 +18,7 @@ Thanks for your interest in improving `unsc-sanctions-sdk`!
 
 ## Checks
 
-Before opening a pull request, make sure everything passes:
+Run these before you open a pull request:
 
 ```bash
 npm run typecheck
@@ -27,22 +26,40 @@ npm run build
 npm test
 ```
 
-The compiled `dist/` directory is committed so the package can be installed directly from GitHub. If you change anything in `src/`, run `npm run build` and commit the updated `dist/` together with your source changes.
+`npm run check` runs typecheck and the unit tests together.
 
-If your change affects requests or parsing, also run the optional live test (requires network access to scsanctions.un.org):
+Unit tests use a saved XML fixture under `tests/fixtures/` and do not need network access.
+
+If your change affects downloads or parsing, also run:
 
 ```bash
 npm run test:live
 ```
 
+That script hits `https://scsanctions.un.org` and needs network access.
+
+To run the example:
+
+```bash
+npm run example
+```
+
+## Build output
+
+`dist/` is committed so installs from GitHub work when package managers block build scripts. If you change `src/`, run `npm run build` and commit the updated `dist/` with your source changes.
+
 ## Guidelines
 
-- Keep the runtime dependency footprint minimal (currently only `cheerio`; HTTP uses Node's built-in `fetch`).
-- Keep the public API typed and documented with TSDoc comments.
-- Add or update unit tests and fixtures for behavior changes. Fixtures must never contain cookies, session IDs, tokens or captured HAR files.
-- Update `README.md` and `CHANGELOG.md` when the public API changes.
-- Never commit `.env` files, HAR captures or credentials.
+- Keep the runtime dependency set small. The only runtime dependency today is `cheerio`. HTTP uses the built-in `fetch`.
+- Keep the public API typed. Update TSDoc comments when behavior changes.
+- Add or update unit tests and fixtures for behavior changes. Fixtures must not contain cookies, session IDs, tokens, or HAR captures.
+- Update `README.md`, `docs/`, and `CHANGELOG.md` when the public API or documented behavior changes.
+- Do not commit `.env` files, HAR captures, or credentials.
 
 ## Reporting bugs
 
-Open an issue using the bug report template and include the SDK version, Node.js version, the parameters you used and the observed vs. expected result.
+Open an issue with the bug report template. Include the SDK version, Node.js version, the parameters you used, and the observed versus expected result. Do not attach HAR files or cookies.
+
+## Releases
+
+Publishing is handled by `.github/workflows/publish.yml`. A published GitHub Release (or a manual workflow dispatch) runs `npm publish` with provenance. Do not bump versions or publish from documentation-only pull requests unless the maintainer asks for that.

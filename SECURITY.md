@@ -1,18 +1,18 @@
-# Security Policy
+# Security
 
 ## Supported versions
 
 | Version | Supported |
 | ------- | --------- |
-| 0.1.x   | ✅        |
+| 0.1.x   | Yes       |
 
 ## Reporting a vulnerability
 
-Please do **not** open a public issue for security vulnerabilities.
+Do not open a public GitHub issue that includes a full exploit or sensitive details.
 
-Instead, report it privately to the maintainer, Santiago Rodriguez, through their GitHub profile ([@santiagordz](https://github.com/santiagordz)). Include a description of the issue, steps to reproduce, affected versions and any suggested fix. You can expect an acknowledgement within a few days.
+This repository does not currently have private vulnerability reporting enabled, and no security contact email is published in the project files. Prefer a private channel once the maintainer publishes one. For non-security bugs, use [GitHub Issues](https://github.com/santiagordz/unsc-sanctions-sdk/issues).
 
 ## Notes for users
 
-- The SDK does not require or store credentials or cookies. It only downloads the public UNSC Consolidated List XML over HTTPS and caches it in memory.
-- If you capture network traffic (HAR files) while debugging, remember that HAR files contain full request/response bodies. Never commit or share them.
+- The SDK does not require or store credentials or cookies. It downloads the public UNSC Consolidated List XML over HTTPS and keeps a copy in memory for the configured cache TTL.
+- If you capture network traffic while debugging, remember that HAR files include full request and response bodies. Do not commit or share them.
