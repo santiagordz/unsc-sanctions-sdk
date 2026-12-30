@@ -15,7 +15,7 @@ if (record?.type === "Individual") {
 }
 ```
 
-Live output from `examples/basic-screening.ts` on 2026-12-30:
+Output of this example, run against the live feed on 2026-12-30:
 
 ```text
 DAWOOD IBRAHIM KASKAR India 23
@@ -28,6 +28,12 @@ Matching is case-insensitive. Leading and trailing spaces are trimmed. Missing r
 ```ts
 const same = await client.getByDataId(112138);
 console.log(same?.referenceNumber);
+```
+
+Output from the same run:
+
+```text
+QDi.135
 ```
 
 `dataId` accepts a string or number. Empty values throw `UNSCValidationError`.

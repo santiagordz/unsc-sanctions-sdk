@@ -20,7 +20,7 @@ const client = new UNSCSanctionsClient({
 | `baseUrl` | `https://scsanctions.un.org` | Must be an `http://` or `https://` URL. Trailing slashes are stripped. |
 | `language` | `"en"` | One of `en`, `ar`, `ch`, `fr`, `ru`, `sp` (case-insensitive). |
 | `userAgent` | `unsc-sanctions-sdk/0.1.0` | Sent on every download request. |
-| `cacheTtlMs` | `3600000` (1 hour) | `0` revalidates on every call after the first download in that process. |
+| `cacheTtlMs` | `3600000` (1 hour) | `0` contacts the server on every call, except calls that join a download already in progress. |
 | `fetch` | global `fetch` | Useful in tests. Must be a function. |
 
 Unsupported languages such as `es`, `zh`, and `cn` throw `UNSCValidationError` before any request.

@@ -6,7 +6,7 @@
 
 While `Date.now() - fetchedAt < cacheTtlMs`, methods reuse the cached entry and make no HTTP request. The default TTL is `DEFAULT_CACHE_TTL_MS` (3_600_000 ms).
 
-When the TTL has expired, the next load sends `If-None-Match` with the stored ETag when one exists:
+When the TTL has expired, the next load sends `If-None-Match` with the stored ETag when one exists. Without a stored ETag, it downloads the full file again. The possible results are:
 
 - HTTP `304` refreshes `fetchedAt` and reuses the cached XML and parsed list.
 - HTTP `200` replaces the cache with the new body.
@@ -16,7 +16,7 @@ When the TTL has expired, the next load sends `If-None-Match` with the stored ET
 
 ## Concurrency
 
-Concurrent callers for the same language share one in-flight download promise, so parallel `getList()` calls during a miss do not each hit the network.
+Concurrent callers for the same language share one in-flight download promise, so parallel `getList()` calls during a miss do not each hit the network. Calls with `forceRefresh: true` do not share: each one starts its own download.
 
 ## Mutation warning
 

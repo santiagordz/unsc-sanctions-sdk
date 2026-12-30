@@ -19,7 +19,7 @@ for (const m of result.matches) {
 }
 ```
 
-Live output from `examples/basic-screening.ts` on 2026-12-30:
+Output of this example, run against the live feed on 2026-12-30:
 
 ```text
 QDe.118 LASHKAR-E-TAYYIBA 98

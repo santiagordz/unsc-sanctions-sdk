@@ -31,7 +31,7 @@ Shared fields include `dataId`, `referenceNumber`, `unListType`, `listedOn`, `li
 
 - The UN can change the XML schema or publish unexpected values. Optional string unions in the types include an open string escape hatch for that reason.
 - Counts and committee names change when the feed is regenerated. Read them from `getMetadata()` instead of hard-coding them.
-- This package does not call the unofficial JSON search endpoint used by `search.sanctions.un.org`. Screening runs locally against the XML.
+- Screening runs locally against the downloaded XML. The SDK does not send the names you screen to a search service.
 
 ## Related
 
