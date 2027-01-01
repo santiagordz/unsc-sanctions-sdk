@@ -47,7 +47,7 @@ Output from a live run against the official feed (`dateGenerated` `2027-01-01T00
 
 - The client downloads `https://scsanctions.un.org/resources/xml/{lang}/consolidated.xml` for languages `en`, `ar`, `ch`, `fr`, `ru`, and `sp`. Chinese is `ch`. Spanish is `sp`.
 - `search()` scores names from 0 to 100 when you pass `name` (default `minScore` is 80). Filter-only searches return `score: null`.
-- **Product rule:** a one-word query (after normalize + dropping particles) is never a strong hit. Scores stay at most **79**, even when the query exactly equals a one-word listed name or alias. It can still appear if you lower `minScore`; use a full name for a strong match. Multi-token exact equality still scores 100.
+- **Product rule:** a one-word query (after normalize + dropping particles and corporate suffixes like `CO`/`LTD`) is never a strong hit. Scores stay at most **79**, even when the query exactly equals a one-word listed name or alias. It can still appear if you lower `minScore`; use a full name for a strong match. Multi-token exact equality still scores 100. Boost-grade token matches are exact or documented transliteration equality; a single original-form edit on longer tokens is weaker and cannot alone clear 80.
 - Results come from the published XML. They are not a substitute for official compliance screening or legal advice. Verify against the [official Consolidated List](https://main.un.org/securitycouncil/en/content/un-sc-consolidated-list).
 - List size and contents change when the UN updates the feed. Use `getMetadata()` for the current counts.
 

@@ -30,9 +30,32 @@ const PARTICLES = new Set([
   "le",
 ]);
 
+/** Mirrors src/search.ts corporate suffixes — non-content for the product rule. */
+const CORPORATE_SUFFIXES = new Set([
+  "co",
+  "ltd",
+  "llc",
+  "inc",
+  "corp",
+  "corporation",
+  "company",
+  "limited",
+  "plc",
+  "gmbh",
+  "sa",
+  "sas",
+  "nv",
+  "bv",
+  "ag",
+  "pty",
+  "pvt",
+  "lp",
+  "llp",
+]);
+
 function contentTokenCount(name) {
   const tokens = normalizeName(name).split(" ").filter(Boolean);
-  const content = tokens.filter((t) => !PARTICLES.has(t));
+  const content = tokens.filter((t) => !PARTICLES.has(t) && !CORPORATE_SUFFIXES.has(t));
   return (content.length > 0 ? content : tokens).length;
 }
 

@@ -2,9 +2,10 @@
  * Explicit Latin transliteration equivalences for Arabic (and related) names.
  *
  * Tokens are canonicalized with a documented synonym table plus ordered digraph
- * rewrites, then compared with strict character similarity. This replaces the
- * previous generic consonant-skeleton fold that collapsed unrelated pairs
- * (omar≈amru≈amir, abbas≈absi, hassan≈hosein).
+ * rewrites, then compared with strict character equality for boost-grade matches.
+ * Legitimate spelling variants that are not rewrite-equivalent live in the
+ * synonym table (laden/ladin, bakr/bakar, abubakr/abubakar, …). A generic
+ * consonant-skeleton fold is intentionally not used.
  */
 /** Synonym groups → first entry is the canonical form. */
 export declare const TRANSLITERATION_SYNONYM_GROUPS: readonly (readonly string[])[];

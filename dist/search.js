@@ -60,58 +60,10 @@ function levenshtein(a, b) {
     }
     return prev[b.length];
 }
-function jaro(a, b) {
-    if (a === b)
-        return 1;
-    if (!a.length || !b.length)
-        return 0;
-    const matchWindow = Math.max(0, Math.floor(Math.max(a.length, b.length) / 2) - 1);
-    const aMatched = new Array(a.length).fill(false);
-    const bMatched = new Array(b.length).fill(false);
-    let matches = 0;
-    for (let i = 0; i < a.length; i++) {
-        const start = Math.max(0, i - matchWindow);
-        const end = Math.min(i + matchWindow + 1, b.length);
-        for (let j = start; j < end; j++) {
-            if (bMatched[j] || a[i] !== b[j])
-                continue;
-            aMatched[i] = true;
-            bMatched[j] = true;
-            matches++;
-            break;
-        }
-    }
-    if (matches === 0)
-        return 0;
-    let transpositions = 0;
-    let k = 0;
-    for (let i = 0; i < a.length; i++) {
-        if (!aMatched[i])
-            continue;
-        while (!bMatched[k])
-            k++;
-        if (a[i] !== b[k])
-            transpositions++;
-        k++;
-    }
-    transpositions /= 2;
-    return (matches / a.length + matches / b.length + (matches - transpositions) / matches) / 3;
-}
-function jaroWinkler(a, b) {
-    const j = jaro(a, b);
-    let prefix = 0;
-    for (let i = 0; i < Math.min(4, a.length, b.length); i++) {
-        if (a[i] === b[i])
-            prefix++;
-        else
-            break;
-    }
-    return j + prefix * 0.1 * (1 - j);
-}
-/** Minimum pairwise token similarity to count as a "strong" aligned match. */
-const STRONG_TOKEN_SIM = 0.9;
-/** Hard floor on token length ratio for any fuzzy / transliteration pair. */
-const MIN_TOKEN_LEN_RATIO = 0.65;
+/** Weak original-form 1-edit weight: below equality, cannot alone clear minScore 80. */
+const WEAK_ONE_EDIT_SIM = 0.72;
+/** Tokens shorter than or equal to this never receive original-form 1-edit tolerance. */
+const MIN_ONE_EDIT_TOKEN_LEN = 6;
 /**
  * Name particles that may appear in Arabic / Romance names. They can match each
  * other but do not dilute content-token coverage when left unmatched on one side.
@@ -137,24 +89,89 @@ const NAME_PARTICLES = new Set([
     "la",
     "le",
 ]);
-/** Similarity of two normalized strings, 0–1 (max of Jaro-Winkler and Levenshtein ratio). */
-function stringSimilarity(a, b) {
-    if (a === b)
-        return 1;
-    // Fuzzy scores on very short strings are unreliable (e.g. "lee"≈"let").
-    if (Math.min(a.length, b.length) < MIN_FUZZY_TOKEN_LEN)
-        return 0;
-    const lev = 1 - levenshtein(a, b) / Math.max(a.length, b.length);
-    return Math.max(jaroWinkler(a, b), lev);
-}
+/**
+ * Particles that commonly fuse with the following name token
+ * (`abu bakr` ↔ `abubakar`). Only `abu` is joinable: `abd`/`abdul` stay separate
+ * (they already share a synonym) so reorder/partial queries over `Abdul X Y`
+ * keep matching the unjoined listed form. `bin`/`ibn` stay separate so
+ * laden/ladin synonyms still apply to the content token itself.
+ */
+const JOINABLE_PARTICLES = ["abu"];
+/**
+ * Corporate / legal suffixes treated like particles: non-informative for coverage
+ * and never enough alone for a strong hit after the single-content product rule.
+ */
+const CORPORATE_SUFFIXES = new Set([
+    "co",
+    "ltd",
+    "llc",
+    "inc",
+    "corp",
+    "corporation",
+    "company",
+    "limited",
+    "plc",
+    "gmbh",
+    "sa",
+    "sas",
+    "nv",
+    "bv",
+    "ag",
+    "pty",
+    "pvt",
+    "lp",
+    "llp",
+]);
 function isParticle(token) {
     return NAME_PARTICLES.has(token);
 }
+function isCorporateSuffix(token) {
+    return CORPORATE_SUFFIXES.has(token);
+}
+function isNonContent(token) {
+    return isParticle(token) || isCorporateSuffix(token);
+}
+function isJoinableParticle(token) {
+    return JOINABLE_PARTICLES.includes(token);
+}
+/**
+ * Normalize a token sequence so particle compounds compare in joined form:
+ * `abu bakr` → `abubakr`, while `abubakar` stays one token (synonym-equal after
+ * canonicalize). The joinable particle is synonym-canonicalized first so
+ * `abdul rahman` and `abd rahman` both become `abdrahman`.
+ */
+function normalizeTokenSequence(tokens) {
+    const out = [];
+    for (let i = 0; i < tokens.length; i++) {
+        const t = tokens[i];
+        const next = tokens[i + 1];
+        if (isJoinableParticle(t) && next && !isNonContent(next)) {
+            out.push(canonicalizeNameToken(t) + next);
+            i++;
+            continue;
+        }
+        // `abd al rahman` / `abu al X`: joinable + particle + content → join outer content.
+        const next2 = tokens[i + 2];
+        if (isJoinableParticle(t) &&
+            next &&
+            isParticle(next) &&
+            !isJoinableParticle(next) &&
+            next2 &&
+            !isNonContent(next2)) {
+            out.push(canonicalizeNameToken(t) + next2);
+            i += 2;
+            continue;
+        }
+        out.push(t);
+    }
+    return out;
+}
 /**
  * Pairwise token match for 1:1 alignment.
- * Strong matches come from exact equality, documented transliteration canonical
- * equality, or a tight 1-edit typo on the canonical forms. There is no generic
- * consonant-skeleton fold (it caused omar≈amru / abbas≈absi false positives).
+ * Boost-grade matches are exact equality or documented transliteration canonical
+ * equality only. A single original-form edit is allowed as a weaker coverage match
+ * when both tokens are longer than 5 letters — never after digraph rewrites, and
+ * never at boost weight (so it cannot alone clear minScore 80 or trigger ≥95).
  */
 function tokenPairMatch(a, b) {
     if (a === b)
@@ -165,16 +182,13 @@ function tokenPairMatch(a, b) {
     const cb = canonicalizeNameToken(b);
     if (ca === cb)
         return { similarity: 0.96, grade: "boost" };
-    const maxLen = Math.max(ca.length, cb.length);
-    const ratio = Math.min(ca.length, cb.length) / maxLen;
-    if (ratio < MIN_TOKEN_LEN_RATIO)
-        return { similarity: 0, grade: "none" };
-    const dist = levenshtein(ca, cb);
-    const sim = stringSimilarity(ca, cb);
-    // Tight character typos only on canonical forms (laden/ladin, dawod/dawood after
-    // double-letter collapse). Two-edit JW pairs like martinez/marine stay out.
-    if (sim >= STRONG_TOKEN_SIM && dist <= 1 && ratio >= 0.7) {
-        return { similarity: Math.max(sim, STRONG_TOKEN_SIM), grade: "boost" };
+    // Original-form 1-edit only (before rewrites). Short tokens stay exact/canonical.
+    if (a.length >= MIN_ONE_EDIT_TOKEN_LEN &&
+        b.length >= MIN_ONE_EDIT_TOKEN_LEN &&
+        levenshtein(a, b) === 1) {
+        const ratio = Math.min(a.length, b.length) / Math.max(a.length, b.length);
+        if (ratio >= 0.7)
+            return { similarity: WEAK_ONE_EDIT_SIM, grade: "weak" };
     }
     return { similarity: 0, grade: "none" };
 }
@@ -212,7 +226,7 @@ function alignTokens(queryTokens, candidateTokens) {
 function contentTokenIndexes(tokens) {
     const content = tokens
         .map((t, i) => ({ t, i }))
-        .filter(({ t }) => !isParticle(t))
+        .filter(({ t }) => !isNonContent(t))
         .map(({ i }) => i);
     return content.length > 0 ? content : tokens.map((_, i) => i);
 }
@@ -221,15 +235,16 @@ function contentTokenIndexes(tokens) {
  * Both inputs are normalized internally.
  *
  * Design:
- * - Align tokens 1:1; only strong pairs count (exact, documented transliteration canonical
- *   equality, or a 1-edit typo on canonical forms).
+ * - Particle compounds are joined before alignment (`abu bakr` ↔ `abubakar`).
+ * - Align tokens 1:1; boost-grade pairs are exact or documented transliteration
+ *   canonical equality. Original-form 1-edit (tokens longer than 5 letters) is a
+ *   weaker coverage match only.
  * - Score = quality × harmonicMean(queryCoverage, candidateCoverage) over content tokens.
- * - Particles (bin/al/…) are optional and do not dilute coverage.
- * - Product rule: after normalize + dropping particles, a single-token query never scores
- *   above 79 — including exact equality with a one-word listed name/alias. It can still
- *   surface when the caller lowers minScore, but it is never a strong hit.
- * - Containment boost (≥95) requires full query content coverage and candidate coverage
- *   via endpoints or ≥ 2/3 of content tokens.
+ * - Particles and corporate suffixes (CO/LTD/LLC/…) do not dilute coverage.
+ * - Product rule: after normalize + dropping non-content tokens, a single-token query
+ *   never scores above 79 — including exact equality with a one-word listed name/alias.
+ * - Containment boost (≥95) requires full boost-grade query coverage and candidate
+ *   boost coverage via endpoints or ≥ 2/3 of content tokens.
  */
 export function nameSimilarity(query, candidate) {
     if (typeof query !== "string" || typeof candidate !== "string") {
@@ -241,36 +256,46 @@ export function nameSimilarity(query, candidate) {
     const c = normalizeName(candidate);
     if (!q || !c)
         return 0;
-    const qTokens = q.split(" ");
-    const cTokens = c.split(" ");
+    const qRaw = q.split(" ");
+    const cRaw = c.split(" ");
+    const qTokens = normalizeTokenSequence(qRaw);
+    const cTokens = normalizeTokenSequence(cRaw);
     const qIdx = contentTokenIndexes(qTokens);
     const cIdx = contentTokenIndexes(cTokens);
     const singleContentQuery = qIdx.length === 1;
-    // Product rule applies even to exact normalized equality of one-word names.
-    if (q === c)
+    // Exact normalized equality still respects the single-content product rule.
+    // Compare joined sequences so `Abu Bakr X` equals `Abubakr X` after joining.
+    const qJoined = qTokens.join(" ");
+    const cJoined = cTokens.join(" ");
+    if (qJoined === cJoined || q === c)
         return singleContentQuery ? 79 : 100;
     // A short single-token query ("the", "a", "lee") must not score highly just because
     // that token appears inside a longer listed name.
     if (singleContentQuery && qTokens[qIdx[0]].length < MIN_FUZZY_TOKEN_LEN)
         return 0;
     const aligned = alignTokens(qTokens, cTokens);
-    const queryStrong = new Array(qTokens.length).fill(false);
-    const candidateStrong = new Array(cTokens.length).fill(false);
+    const queryCovered = new Array(qTokens.length).fill(false);
+    const candidateCovered = new Array(cTokens.length).fill(false);
+    const queryBoost = new Array(qTokens.length).fill(false);
     const candidateBoost = new Array(cTokens.length).fill(false);
     let strongSum = 0;
     let strongCount = 0;
     for (const pair of aligned) {
-        if (pair.similarity < STRONG_TOKEN_SIM)
+        if (pair.grade === "none" || pair.similarity <= 0)
             continue;
-        queryStrong[pair.queryIndex] = true;
-        candidateStrong[pair.candidateIndex] = true;
-        if (pair.grade === "boost")
+        // Weak pairs count toward coverage/quality but not toward the ≥95 boost gate.
+        queryCovered[pair.queryIndex] = true;
+        candidateCovered[pair.candidateIndex] = true;
+        if (pair.grade === "boost") {
+            queryBoost[pair.queryIndex] = true;
             candidateBoost[pair.candidateIndex] = true;
+        }
         strongSum += pair.similarity;
         strongCount++;
     }
-    const queryCoverage = qIdx.filter((i) => queryStrong[i]).length / qIdx.length;
-    const candidateCoverage = cIdx.filter((i) => candidateStrong[i]).length / cIdx.length;
+    const queryCoverage = qIdx.filter((i) => queryCovered[i]).length / qIdx.length;
+    const candidateCoverage = cIdx.filter((i) => candidateCovered[i]).length / cIdx.length;
+    const queryBoostCoverage = qIdx.filter((i) => queryBoost[i]).length / qIdx.length;
     const boostCandidateCoverage = cIdx.filter((i) => candidateBoost[i]).length / cIdx.length;
     const quality = strongCount === 0 ? 0 : strongSum / strongCount;
     const coverage = queryCoverage + candidateCoverage === 0
@@ -280,10 +305,11 @@ export function nameSimilarity(query, candidate) {
     if (singleContentQuery) {
         return Math.min(79, Math.round(score * 100));
     }
-    // Multi-token containment boost. Full query content coverage alone is not enough
-    // (shared middle tokens inside a longer listed name). Require candidate coverage
+    // Multi-token containment boost. Requires boost-grade coverage of every query
+    // content token (weak 1-edit pairs do not qualify) plus candidate coverage
     // ≥ 2/3 or first+last content endpoints.
-    if (queryCoverage === 1 && qIdx.some((i) => qTokens[i].length >= MIN_FUZZY_TOKEN_LEN)) {
+    if (queryBoostCoverage === 1 &&
+        qIdx.some((i) => qTokens[i].length >= MIN_FUZZY_TOKEN_LEN)) {
         const first = cIdx[0];
         const last = cIdx[cIdx.length - 1];
         const endpointsMatched = candidateBoost[first] && candidateBoost[last];
