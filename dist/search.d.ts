@@ -15,13 +15,24 @@ export declare const MAX_NAME_LENGTH = 512;
  * Arabic/Hebrew vowel marks, lower-cases, strips parenthetical segments, and
  * turns remaining punctuation into spaces.
  *
- * Parentheses are removed on **both** query and candidate so a listed form like
- * `ABZAR … CO. (BK CO.)` and a query typed as `ABZAR CO.)` / `ABZAR CO.` /
- * `ABZAR CO` tokenize the same way — loose `.` / `)` never change the score by
- * themselves, and `(BK CO.)` does not inject an extra `bk` content token only
- * on the candidate side.
+ * Parenthetical *content* from listed names is recovered separately via
+ * {@link expandParentheticalNameForms} (outer text + each `(…)` segment as its
+ * own candidate). Stripping here keeps loose punctuation like `CO.)` consistent
+ * and avoids injecting `(BK CO.)` into a single-string compare.
  */
 export declare function normalizeName(input: string): string;
+/**
+ * Split a listed name into matchable forms:
+ * - text with parentheticals removed
+ * - text with parentheticals inlined (for mid-name qualifiers like
+ *   `LEADER (HONG KONG) INTERNATIONAL`; metadata notes are not inlined)
+ * - each **trailing** parenthetical segment as its own alias (`;`-split,
+ *   with `a.k.a.` / `original script` labels stripped; metadata notes dropped)
+ *
+ * Mid-name `(…)` content is not promoted to a standalone alias (avoids
+ * `Hong Kong` alone matching a company whose legal name embeds that qualifier).
+ */
+export declare function expandParentheticalNameForms(name: string): string[];
 /** Normalizes an identifier (document number) by keeping only letters and digits. */
 export declare function normalizeIdentifier(input: string): string;
 /**
@@ -29,20 +40,16 @@ export declare function normalizeIdentifier(input: string): string;
  * Both inputs are normalized internally.
  *
  * Design:
+ * - Parenthetical segments in the candidate are expanded into separate forms
+ *   (outer text + each `(…)` piece) and the best score is kept.
  * - Score is the max of abu-joined and unjoined alignments so `Abubakar`↔`Abu Bakr`
  *   still matches while `Omar` still aligns to the `omar` token inside `Abu Omar`.
  * - Align tokens 1:1; boost-grade pairs are exact or documented transliteration
- *   canonical equality. Original-form 1-edit (tokens longer than 5 letters) is a
- *   weaker coverage match and cannot clear 80 unless another content token is
- *   boost-grade. Particles align but do not add quality.
- * - Score = quality × harmonicMean(queryCoverage, candidateCoverage) over content tokens.
- * - Particles and corporate suffixes (CO/LTD/LLC/…) do not dilute coverage.
- * - Product rule: a query with only one user-written content word (after dropping
- *   articles `al`/`el` and corporate suffixes, but **before** abu-join) never
- *   scores above 79. `Abu Omar` has two written words so it can clear 80; `Omar`,
- *   `Al Omar`, and `ABZAR CO` stay capped.
- * - Containment boost (≥95) requires full boost-grade query coverage and candidate
- *   boost coverage via endpoints or ≥ 2/3 of content tokens.
+ *   canonical equality. Original-form 1-edit cannot clear 80 alone.
+ * - Particles (`abu`/`bin`/`ibn`/…) align and must match when written, but do not
+ *   count as content words for the ≤79 cap and do not add quality.
+ * - One content word is capped at 79 unless the full query (particles included)
+ *   boost-matches a multi-token candidate (`Abu Omar`↔`ABU OMAR`).
  */
 export declare function nameSimilarity(query: string, candidate: string): number;
 /**

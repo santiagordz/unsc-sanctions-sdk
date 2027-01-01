@@ -18,7 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `normalizeName` strips parenthetical segments and orphan parentheses on both query and candidate, so `ABZAR CO.)` / `ABZAR CO.` / `ABZAR CO` score identically against listed `ABZAR … CO. (BK CO.)`.
 - Transliteration table covers Yusuf/Yousef/Youssef, Said/Saeed/Sayed/Sayyid, and other live-list vowel variants (Yunus/Younis, Ayman/Aiman, Usman/Othman, Suleiman/Sulayman, …) without a generic vowel fold.
 - Single-word product-rule cap counts words the user wrote (articles + corporate suffixes ignored) before abu-join, so `Abu Omar` can clear 80 while `Omar` / `Al Omar` / `ABZAR CO` stay ≤79.
-- Particles (`abu`, `bin`, `al`, …) align and count as written words but do not add match quality. A single original-form edit cannot clear 80 unless another content token is an exact or canonical match (`Abu Khalid` no longer hits `Abu Khalil`).
+- Particles (`abu`, `bin`, `ibn`, `al`, …) align for coverage when written (`abu`/`bin`/`ibn` required) but do not count as content words for the ≤79 product-rule cap and do not add match quality. A single content word stays ≤79 unless the full query including a kinship particle boost-matches a multi-word form (`Abu Omar`↔`ABU OMAR` = 100; `Bin Hassan`↔`Hassan` ≤79).
+- A single original-form edit cannot clear 80 unless another content token is an exact or canonical match (`Abu Khalid` no longer hits `Abu Khalil`).
+- Listed names with parenthetical aliases are expanded into separate candidates (outer text + each `(…)` segment) before scoring, so Latin forms buried in Arabic aliases (e.g. Baghdadi) still recall while `normalizeName` continues to strip parentheses for single-string tokenization.
 - Containment boost now also requires candidate coverage (first+last or ≥ 2/3 content tokens), so shared middle tokens like `"Ibrahim Hassan"` inside a longer listed name stay below default `minScore`.
 - Apostrophes inside names no longer split tokens (`SAB'AWI` → `sabawi`).
 - `parseConsolidatedXml` rejects truncated or unclosed XML instead of returning a silently incomplete list.

@@ -47,11 +47,10 @@ function assertNameLength(value: string, param: string): void {
  * Arabic/Hebrew vowel marks, lower-cases, strips parenthetical segments, and
  * turns remaining punctuation into spaces.
  *
- * Parentheses are removed on **both** query and candidate so a listed form like
- * `ABZAR … CO. (BK CO.)` and a query typed as `ABZAR CO.)` / `ABZAR CO.` /
- * `ABZAR CO` tokenize the same way — loose `.` / `)` never change the score by
- * themselves, and `(BK CO.)` does not inject an extra `bk` content token only
- * on the candidate side.
+ * Parenthetical *content* from listed names is recovered separately via
+ * {@link expandParentheticalNameForms} (outer text + each `(…)` segment as its
+ * own candidate). Stripping here keeps loose punctuation like `CO.)` consistent
+ * and avoids injecting `(BK CO.)` into a single-string compare.
  */
 export function normalizeName(input: string): string {
   return input
@@ -59,7 +58,7 @@ export function normalizeName(input: string): string {
     .replace(/[\u0300-\u036f\u064b-\u065f\u0670\u06d6-\u06ed]/g, "")
     .replace(/[\u0640]/g, "") // Arabic tatweel
     .toLowerCase()
-    // Drop parenthetical acronyms / short forms on both sides before spacing.
+    // Drop parentheticals for single-string tokenization; see expandParentheticalNameForms.
     .replace(/\([^)]*\)/g, " ")
     // Orphan / unbalanced punctuation left after a partial copy (e.g. "CO.)").
     .replace(/[()[\]{}]/g, " ")
@@ -68,6 +67,96 @@ export function normalizeName(input: string): string {
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim()
     .replace(/\s+/g, " ");
+}
+
+/** Parentheticals that are list metadata / notes, not name aliases. */
+function isMetadataParenthetical(inner: string): boolean {
+  const t = inner.trim();
+  if (!t) return true;
+  return (
+    /^(combat\s+name|previously\s+listed\s+as|low\s+quality|good\s+quality)$/i.test(t) ||
+    /\b(passport|date of issue|date of birth|identity|identification number|documents?\s+have\s+been|confiscated)\b/i.test(
+      t
+    ) ||
+    /^false\s+identity\b/i.test(t)
+  );
+}
+
+/** Strip aka / original-script labels from one parenthetical piece. */
+function cleanParentheticalPiece(piece: string): string {
+  return piece
+    .replace(
+      /^(a\.?\s*k\.?\s*a\.?|aka|also known as|f\.?\s*k\.?\s*a\.?|formerly known as|original script)\s*:?\s*/i,
+      ""
+    )
+    .trim();
+}
+
+/**
+ * Split a listed name into matchable forms:
+ * - text with parentheticals removed
+ * - text with parentheticals inlined (for mid-name qualifiers like
+ *   `LEADER (HONG KONG) INTERNATIONAL`; metadata notes are not inlined)
+ * - each **trailing** parenthetical segment as its own alias (`;`-split,
+ *   with `a.k.a.` / `original script` labels stripped; metadata notes dropped)
+ *
+ * Mid-name `(…)` content is not promoted to a standalone alias (avoids
+ * `Hong Kong` alone matching a company whose legal name embeds that qualifier).
+ */
+export function expandParentheticalNameForms(name: string): string[] {
+  const forms: string[] = [];
+  const seen = new Set<string>();
+  const add = (raw: string): void => {
+    const t = raw.replace(/\s+/g, " ").trim();
+    if (!t) return;
+    const key = t.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    forms.push(t);
+  };
+
+  const stripped = name.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
+  if (stripped) add(stripped);
+
+  const parenRe = /\(([^)]*)\)/g;
+  let m: RegExpExecArray | null;
+  let hasEmbedded = false;
+  while ((m = parenRe.exec(name)) !== null) {
+    const after = name.slice(m.index + m[0].length);
+    const trailing = !/[\p{L}\p{N}]/u.test(after);
+    if (!trailing) {
+      hasEmbedded = true;
+      continue;
+    }
+    if (isMetadataParenthetical(m[1])) continue;
+    for (const piece of m[1].split(/;/)) {
+      const cleaned = cleanParentheticalPiece(piece);
+      if (!cleaned || isMetadataParenthetical(cleaned)) continue;
+      add(cleaned);
+    }
+  }
+
+  // Mid-name qualifiers (e.g. LEADER (HONG KONG) INTERNATIONAL) stay searchable via
+  // an inlined form. Trailing-only parentheses are already separate aliases above —
+  // inlining those would turn "Abubakar (original script: …)" into a fake multi-token
+  // exact match at 100.
+  if (hasEmbedded) {
+    const inlined = name
+      .replace(/\(([^)]*)\)/g, (_full, inner: string) => {
+        if (isMetadataParenthetical(inner)) return " ";
+        const pieces = inner
+          .split(/;/)
+          .map(cleanParentheticalPiece)
+          .filter((p) => p && !isMetadataParenthetical(p));
+        return pieces.length > 0 ? ` ${pieces.join(" ")} ` : " ";
+      })
+      .replace(/\s+/g, " ")
+      .trim();
+    if (inlined && inlined.toLowerCase() !== stripped.toLowerCase()) add(inlined);
+  }
+
+  if (forms.length === 0) add(name);
+  return forms;
 }
 
 /** Normalizes an identifier (document number) by keeping only letters and digits. */
@@ -161,17 +250,14 @@ const CORPORATE_SUFFIXES = new Set([
 ]);
 
 /**
- * Articles ignored when deciding the single-word product-rule cap.
- * Joinable particles like `abu` still count as words the user wrote.
+ * Particles that, when written in the query, must be matched for coverage
+ * (`abu` / `bin` / `ibn`). They still do **not** count as content words for the
+ * ≤79 product-rule cap.
  */
-const NAME_ARTICLES = new Set(["al", "el", "la", "le", "ul", "ud"]);
+const QUERY_REQUIRED_PARTICLES = new Set(["abu", "bin", "ibn"]);
 
 function isParticle(token: string): boolean {
   return NAME_PARTICLES.has(token);
-}
-
-function isArticle(token: string): boolean {
-  return NAME_ARTICLES.has(token);
 }
 
 function isCorporateSuffix(token: string): boolean {
@@ -182,11 +268,19 @@ function isNonContent(token: string): boolean {
   return isParticle(token) || isCorporateSuffix(token);
 }
 
-/** Content words for the ≤79 product-rule cap (articles + corporate suffixes only). */
+function isRequiredQueryParticle(token: string): boolean {
+  return QUERY_REQUIRED_PARTICLES.has(token);
+}
+
+/**
+ * Content words for the ≤79 product-rule cap: particles (`abu`/`bin`/`ibn`/`al`/…)
+ * and corporate suffixes are ignored. A lone content word is capped unless the
+ * full query (particles included) boost-matches the candidate.
+ */
 function queryCapContentIndexes(tokens: string[]): number[] {
   const content = tokens
     .map((t, i) => ({ t, i }))
-    .filter(({ t }) => !isArticle(t) && !isCorporateSuffix(t))
+    .filter(({ t }) => !isParticle(t) && !isCorporateSuffix(t))
     .map(({ i }) => i);
   return content.length > 0 ? content : tokens.map((_, i) => i);
 }
@@ -232,15 +326,23 @@ function normalizeTokenSequence(tokens: string[]): string[] {
 
 type TokenMatchGrade = "none" | "weak" | "boost";
 
+/** `bin` / `ibn` / `ben` are interchangeable patronymic particles. */
+const PATRONYMIC_PARTICLES = new Set(["bin", "ibn", "ben"]);
+
 /**
  * Pairwise token match for 1:1 alignment.
  * Boost-grade matches are exact equality or documented transliteration canonical
  * equality only. A single original-form edit is allowed as a weaker coverage match
  * when both tokens are longer than 5 letters — never after digraph rewrites, and
  * never at boost weight (so it cannot alone clear minScore 80 or trigger ≥95).
+ * Patronymic particles also boost-match across bin/ibn/ben.
  */
 function tokenPairMatch(a: string, b: string): { similarity: number; grade: TokenMatchGrade } {
   if (a === b) return { similarity: 1, grade: "boost" };
+  // Patronymic particles align across bin/ibn/ben so "Osama ibn Laden" ↔ "Usama bin Laden".
+  if (PATRONYMIC_PARTICLES.has(a) && PATRONYMIC_PARTICLES.has(b)) {
+    return { similarity: 1, grade: "boost" };
+  }
   if (Math.min(a.length, b.length) < MIN_FUZZY_TOKEN_LEN) return { similarity: 0, grade: "none" };
 
   const ca = canonicalizeNameToken(a);
@@ -310,36 +412,45 @@ function contentTokenIndexes(tokens: string[]): number[] {
 }
 
 /**
- * Query-side content for coverage: joinable particles the user wrote (`abu`)
- * must be matched (otherwise `Abu Hassan` would clear 80 against bare `Hassan`).
- * Other particles and corporate suffixes stay optional.
+ * Query-side content for coverage: `abu` / `bin` / `ibn` written by the user
+ * must be matched (otherwise `Bin Hassan` / `Abu Hassan` would clear 80 against
+ * bare `Hassan`). Other particles and corporate suffixes stay optional.
  */
 function queryCoverageContentIndexes(tokens: string[]): number[] {
   const content = tokens
     .map((t, i) => ({ t, i }))
-    .filter(({ t }) => isJoinableParticle(t) || !isNonContent(t))
+    .filter(({ t }) => isRequiredQueryParticle(t) || !isNonContent(t))
     .map(({ i }) => i);
   return content.length > 0 ? content : tokens.map((_, i) => i);
 }
 
 /**
  * Score one already-normalized token sequence pair. `singleContentQuery` is
- * decided from the pre-join query words (product rule).
+ * decided from pre-join content words excluding particles (product rule).
+ * `kinshipParticleQuery` is true when the query includes `abu`/`bin`/`ibn`
+ * (exact / full-boost multi-word exception vs bare-name cap).
  */
 function scoreTokenSequences(
   qTokens: string[],
   cTokens: string[],
-  singleContentQuery: boolean
+  singleContentQuery: boolean,
+  kinshipParticleQuery: boolean
 ): number {
   const qIdx = queryCoverageContentIndexes(qTokens);
   const cIdx = contentTokenIndexes(cTokens);
 
   const qJoined = qTokens.join(" ");
   const cJoined = cTokens.join(" ");
-  if (qJoined === cJoined) return singleContentQuery ? 79 : 100;
+  if (qJoined === cJoined) {
+    if (!singleContentQuery) return 100;
+    // Exact particle+name form (`Abu Omar`) clears; `ABZAR CO` / `Al Omar` stay capped.
+    return kinshipParticleQuery ? 100 : 79;
+  }
 
   if (singleContentQuery) {
-    const only = qTokens[qIdx[0]] ?? qTokens[0];
+    // Length gate uses the real content word, not a leading required particle.
+    const contentOnly = contentTokenIndexes(qTokens);
+    const only = qTokens[contentOnly[0]] ?? qTokens[0];
     if (!only || only.length < MIN_FUZZY_TOKEN_LEN) return 0;
   }
 
@@ -359,7 +470,7 @@ function scoreTokenSequences(
       queryBoost[pair.queryIndex] = true;
       candidateBoost[pair.candidateIndex] = true;
     }
-    // Particles align and count as written words, but they are not match evidence.
+    // Particles align but are not match-quality evidence.
     const qTok = qTokens[pair.queryIndex];
     const cTok = cTokens[pair.candidateIndex];
     if (isParticle(qTok) || isParticle(cTok)) continue;
@@ -380,7 +491,15 @@ function scoreTokenSequences(
 
   let score = quality * coverage;
 
-  if (singleContentQuery) {
+  // Full abu/bin/ibn + content query boost-matched → multi-word structural hit
+  // (Abu Omar↔ABU OMAR, Abu Mohammed↔Abu Muhammad). Bare / article / corporate
+  // single-content queries stay capped (Bin Hassan↔Hassan, Al Omar, ABZAR CO).
+  const allQueryTokensBoost =
+    kinshipParticleQuery &&
+    qTokens.length > 0 &&
+    qTokens.every((_, i) => queryBoost[i]);
+
+  if (singleContentQuery && !allQueryTokensBoost) {
     return Math.min(79, Math.round(score * 100));
   }
 
@@ -407,25 +526,50 @@ function scoreTokenSequences(
   return Math.min(99, Math.round(score * 100));
 }
 
+function nameSimilarityCore(query: string, candidate: string): number {
+  const q = normalizeName(query);
+  const c = normalizeName(candidate);
+  if (!q || !c) return 0;
+
+  const qRaw = q.split(" ");
+  const cRaw = c.split(" ");
+  const qCapIdx = queryCapContentIndexes(qRaw);
+  const singleContentQuery = qCapIdx.length === 1;
+  const kinshipParticleQuery = qRaw.some(isRequiredQueryParticle);
+
+  if (q === c) {
+    if (!singleContentQuery) return 100;
+    return kinshipParticleQuery ? 100 : 79;
+  }
+
+  const shortCapToken = qRaw[qCapIdx[0]];
+  if (singleContentQuery && shortCapToken && shortCapToken.length < MIN_FUZZY_TOKEN_LEN) return 0;
+
+  const joined = scoreTokenSequences(
+    normalizeTokenSequence(qRaw),
+    normalizeTokenSequence(cRaw),
+    singleContentQuery,
+    kinshipParticleQuery
+  );
+  const unjoined = scoreTokenSequences(qRaw, cRaw, singleContentQuery, kinshipParticleQuery);
+  return Math.max(joined, unjoined);
+}
+
 /**
  * Computes a similarity score, 0–100, between a query name and a candidate name.
  * Both inputs are normalized internally.
  *
  * Design:
+ * - Parenthetical segments in the candidate are expanded into separate forms
+ *   (outer text + each `(…)` piece) and the best score is kept.
  * - Score is the max of abu-joined and unjoined alignments so `Abubakar`↔`Abu Bakr`
  *   still matches while `Omar` still aligns to the `omar` token inside `Abu Omar`.
  * - Align tokens 1:1; boost-grade pairs are exact or documented transliteration
- *   canonical equality. Original-form 1-edit (tokens longer than 5 letters) is a
- *   weaker coverage match and cannot clear 80 unless another content token is
- *   boost-grade. Particles align but do not add quality.
- * - Score = quality × harmonicMean(queryCoverage, candidateCoverage) over content tokens.
- * - Particles and corporate suffixes (CO/LTD/LLC/…) do not dilute coverage.
- * - Product rule: a query with only one user-written content word (after dropping
- *   articles `al`/`el` and corporate suffixes, but **before** abu-join) never
- *   scores above 79. `Abu Omar` has two written words so it can clear 80; `Omar`,
- *   `Al Omar`, and `ABZAR CO` stay capped.
- * - Containment boost (≥95) requires full boost-grade query coverage and candidate
- *   boost coverage via endpoints or ≥ 2/3 of content tokens.
+ *   canonical equality. Original-form 1-edit cannot clear 80 alone.
+ * - Particles (`abu`/`bin`/`ibn`/…) align and must match when written, but do not
+ *   count as content words for the ≤79 cap and do not add quality.
+ * - One content word is capped at 79 unless the full query (particles included)
+ *   boost-matches a multi-token candidate (`Abu Omar`↔`ABU OMAR`).
  */
 export function nameSimilarity(query: string, candidate: string): number {
   if (typeof query !== "string" || typeof candidate !== "string") {
@@ -434,28 +578,13 @@ export function nameSimilarity(query: string, candidate: string): number {
   assertNameLength(query, "name");
   assertNameLength(candidate, "name");
 
-  const q = normalizeName(query);
-  const c = normalizeName(candidate);
-  if (!q || !c) return 0;
-
-  const qRaw = q.split(" ");
-  const cRaw = c.split(" ");
-  // Cap uses the words the user wrote (pre-join), ignoring only articles + corporate.
-  const qCapIdx = queryCapContentIndexes(qRaw);
-  const singleContentQuery = qCapIdx.length === 1;
-
-  if (q === c) return singleContentQuery ? 79 : 100;
-
-  const shortCapToken = qRaw[qCapIdx[0]];
-  if (singleContentQuery && shortCapToken && shortCapToken.length < MIN_FUZZY_TOKEN_LEN) return 0;
-
-  const joined = scoreTokenSequences(
-    normalizeTokenSequence(qRaw),
-    normalizeTokenSequence(cRaw),
-    singleContentQuery
-  );
-  const unjoined = scoreTokenSequences(qRaw, cRaw, singleContentQuery);
-  return Math.max(joined, unjoined);
+  let best = 0;
+  for (const qForm of expandParentheticalNameForms(query)) {
+    for (const cForm of expandParentheticalNameForms(candidate)) {
+      best = Math.max(best, nameSimilarityCore(qForm, cForm));
+    }
+  }
+  return best;
 }
 
 // ─── Validation ───────────────────────────────────────────────────────────────
@@ -615,9 +744,19 @@ interface Candidate {
 }
 
 function candidatesFor(r: UnscRecord): Candidate[] {
-  const out: Candidate[] = [{ name: recordName(r), field: "name" }];
-  for (const a of r.aliases) out.push({ name: a.name, field: "alias" });
-  if (r.nameOriginalScript) out.push({ name: r.nameOriginalScript, field: "originalScript" });
+  const out: Candidate[] = [];
+  const seen = new Set<string>();
+  const push = (name: string, field: UnscMatchedField): void => {
+    for (const form of expandParentheticalNameForms(name)) {
+      const key = `${field}\0${form.toLowerCase()}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ name: form, field });
+    }
+  };
+  push(recordName(r), "name");
+  for (const a of r.aliases) push(a.name, "alias");
+  if (r.nameOriginalScript) push(r.nameOriginalScript, "originalScript");
   return out;
 }
 
