@@ -19,9 +19,13 @@ export declare function normalizeName(input: string): string;
 export declare function normalizeIdentifier(input: string): string;
 /**
  * Computes a similarity score, 0–100, between a query name and a candidate name.
- * Both inputs are normalized internally. Exact matches score 100; a query whose
- * tokens all appear in the candidate (e.g. "Dawood Ibrahim" vs
- * "Dawood Ibrahim Kaskar") scores at least 95; typos are tolerated.
+ * Both inputs are normalized internally. Exact matches score 100.
+ *
+ * Scoring is coverage-first: tokens are aligned 1:1, only strong pairwise matches
+ * count, and the score is limited by the fraction of each side that was covered.
+ * A full query whose every token aligns strongly still gets a containment boost
+ * (partial listed names / aliases), but a single shared given name cannot clear
+ * the default minScore against a longer unrelated query.
  */
 export declare function nameSimilarity(query: string, candidate: string): number;
 /**
