@@ -23,7 +23,14 @@ function assertNameLength(value, param) {
 // ─── Normalization ────────────────────────────────────────────────────────────
 /**
  * Normalizes a name for comparison: Unicode NFKD, removes diacritics and
- * Arabic/Hebrew vowel marks, lower-cases, and turns punctuation into spaces.
+ * Arabic/Hebrew vowel marks, lower-cases, strips parenthetical segments, and
+ * turns remaining punctuation into spaces.
+ *
+ * Parentheses are removed on **both** query and candidate so a listed form like
+ * `ABZAR … CO. (BK CO.)` and a query typed as `ABZAR CO.)` / `ABZAR CO.` /
+ * `ABZAR CO` tokenize the same way — loose `.` / `)` never change the score by
+ * themselves, and `(BK CO.)` does not inject an extra `bk` content token only
+ * on the candidate side.
  */
 export function normalizeName(input) {
     return input
@@ -31,6 +38,10 @@ export function normalizeName(input) {
         .replace(/[\u0300-\u036f\u064b-\u065f\u0670\u06d6-\u06ed]/g, "")
         .replace(/[\u0640]/g, "") // Arabic tatweel
         .toLowerCase()
+        // Drop parenthetical acronyms / short forms on both sides before spacing.
+        .replace(/\([^)]*\)/g, " ")
+        // Orphan / unbalanced punctuation left after a partial copy (e.g. "CO.)").
+        .replace(/[()[\]{}]/g, " ")
         // Keep letters joined across apostrophes (SAB'AWI → sabawi), then space other punctuation.
         .replace(/['\u2019\u02bc]/g, "")
         .replace(/[^\p{L}\p{N}]+/gu, " ")

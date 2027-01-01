@@ -8,6 +8,14 @@ test("normalizes case, diacritics and punctuation", () => {
   assert.equal(nameSimilarity("bosco taganda", "BOSCO TAGANDA"), 100);
 });
 
+test("strips parentheticals and loose trailing punctuation on both sides", () => {
+  assert.equal(normalizeName("ABZAR BORESH KAVEH CO. (BK CO.)"), "abzar boresh kaveh co");
+  assert.equal(normalizeName("ABZAR CO.)"), "abzar co");
+  assert.equal(normalizeName("ABZAR CO."), "abzar co");
+  assert.equal(normalizeName("ABZAR CO"), "abzar co");
+  assert.equal(normalizeName("Abzar Co"), "abzar co");
+});
+
 test("normalizes accented Latin names to ASCII folds", () => {
   assert.equal(normalizeName("José María"), "jose maria");
   assert.equal(nameSimilarity("Jose Maria", "José María"), 100);

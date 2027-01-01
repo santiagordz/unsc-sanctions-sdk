@@ -12,7 +12,14 @@ export declare const DEFAULT_MIN_SCORE = 80;
 export declare const MAX_NAME_LENGTH = 512;
 /**
  * Normalizes a name for comparison: Unicode NFKD, removes diacritics and
- * Arabic/Hebrew vowel marks, lower-cases, and turns punctuation into spaces.
+ * Arabic/Hebrew vowel marks, lower-cases, strips parenthetical segments, and
+ * turns remaining punctuation into spaces.
+ *
+ * Parentheses are removed on **both** query and candidate so a listed form like
+ * `ABZAR … CO. (BK CO.)` and a query typed as `ABZAR CO.)` / `ABZAR CO.` /
+ * `ABZAR CO` tokenize the same way — loose `.` / `)` never change the score by
+ * themselves, and `(BK CO.)` does not inject an extra `bk` content token only
+ * on the candidate side.
  */
 export declare function normalizeName(input: string): string;
 /** Normalizes an identifier (document number) by keeping only letters and digits. */
