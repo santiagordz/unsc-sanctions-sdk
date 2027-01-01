@@ -3,21 +3,13 @@ import assert from "node:assert/strict";
 import {
   parseConsolidatedXml,
   searchConsolidatedList,
-  nameSimilarity,
-  normalizeName,
   UNSCValidationError,
   DEFAULT_MIN_SCORE,
-} from "../dist/index.js";
-import { fixture } from "./helpers.mjs";
+} from "../../dist/index.js";
+import { fixture } from "../helpers.mjs";
 
 const list = parseConsolidatedXml(fixture("consolidated_sample.xml"));
 const refs = (res) => res.matches.map((m) => m.referenceNumber);
-
-test("normalizes case, diacritics and punctuation", () => {
-  assert.equal(normalizeName("Forces Démocratiques  Alliées-Armée!"), "forces democratiques alliees armee");
-  assert.equal(normalizeName("  SADDAM   HUSSEIN "), "saddam hussein");
-  assert.equal(nameSimilarity("bosco taganda", "BOSCO TAGANDA"), 100);
-});
 
 test("exact name match scores 100 and is ranked first", () => {
   const res = searchConsolidatedList(list, { name: "Dawood Ibrahim Kaskar" });

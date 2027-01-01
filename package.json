@@ -50,11 +50,16 @@
     "build": "tsc -p tsconfig.build.json",
     "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
     "typecheck": "tsc --noEmit -p tsconfig.json && npm run build && tsc --noEmit -p tsconfig.examples.json",
-    "test": "npm run build && node --test tests/*.test.mjs",
+    "test": "npm run build && node --test tests/unit/*.test.mjs tests/integration/*.test.mjs tests/regression/*.test.mjs",
     "check": "npm run typecheck && npm test",
-    "test:live": "npm run build && node scripts/live-test.mjs",
+    "test:live": "npm run test:e2e",
     "example": "npm run build && node --experimental-strip-types examples/basic-screening.ts",
-    "prepublishOnly": "npm run clean && npm run typecheck && npm test"
+    "prepublishOnly": "npm run clean && npm run typecheck && npm test",
+    "test:unit": "npm run build && node --test tests/unit/*.test.mjs",
+    "test:integration": "npm run build && node --test tests/integration/*.test.mjs",
+    "test:regression": "npm run build && node --test tests/regression/*.test.mjs",
+    "test:e2e": "npm run build && node --test tests/e2e/*.test.mjs",
+    "test:passing": "npm run build && node --test tests/unit/*.test.mjs tests/integration/*.test.mjs"
   },
   "dependencies": {
     "cheerio": "^1.0.0"

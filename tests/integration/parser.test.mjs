@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseConsolidatedXml, UNSCError } from "../dist/index.js";
-import { fixture } from "./helpers.mjs";
+import { parseConsolidatedXml, UNSCError } from "../../dist/index.js";
+import { fixture } from "../helpers.mjs";
 
 const list = parseConsolidatedXml(fixture("consolidated_sample.xml"));
 const ind = (ref) => list.individuals.find((i) => i.referenceNumber === ref);
