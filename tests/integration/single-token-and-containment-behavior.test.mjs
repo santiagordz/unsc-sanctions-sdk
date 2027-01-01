@@ -1,8 +1,10 @@
 /**
- * Product behavior for the sanctions screener after Round 4:
- * - Single-token queries never clear default minScore unless exact (full-name rule).
- * - Two shared tokens inside a longer listed name are not enough for a strong hit.
- * - Transliteration recall (Osama/Usama) and exact acronyms still work.
+ * Product behavior for the sanctions screener:
+ * - Single-token queries (after normalize + dropping particles) never score ≥80,
+ *   even when exact against a one-word listed name/alias.
+ * - Two shared tokens with a loose phonetic pair inside a longer listed name
+ *   are not enough for a strong hit.
+ * - Transliteration recall (Osama/Usama) and first+last still work for multi-token queries.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -26,9 +28,20 @@ test("a single given-name token contained in a longer listed name stays below de
   assert.ok(score < 80, `Dawood score=${score}`);
 });
 
+test("exact one-word listed names still stay below the strong-match floor", () => {
+  assert.equal(nameSimilarity("LET", "LET"), 79);
+  assert.equal(nameSimilarity("ADF", "ADF"), 79);
+  assert.equal(searchConsolidatedList(list, { name: "LET" }).total, 0);
+  assert.equal(searchConsolidatedList(list, { name: "ADF" }).total, 0);
+  const letHit = searchConsolidatedList(list, { name: "LET", minScore: 70 }).matches[0];
+  const adfHit = searchConsolidatedList(list, { name: "ADF", minScore: 70 }).matches[0];
+  assert.equal(letHit?.referenceNumber, "QDe.118");
+  assert.equal(letHit?.score, 79);
+  assert.equal(adfHit?.referenceNumber, "CDe.001");
+  assert.equal(adfHit?.score, 79);
+});
+
 test("two content tokens inside a longer listed name stay below default minScore", () => {
-  // Fixture alias contains Ibrahim and Hasan≈Hassan, but those are not first+last
-  // and cover less than 2/3 of the candidate — not a strong hit.
   const res = searchConsolidatedList(list, { name: "Ibrahim Hassan" });
   assert.equal(
     res.total,
@@ -37,6 +50,7 @@ test("two content tokens inside a longer listed name stay below default minScore
   );
   assert.ok(nameSimilarity("Ibrahim Hassan", "Dawood Hasan Ibrahim Kaskar") < 80);
   assert.ok(nameSimilarity("Ibrahim Hassan", "SAB'AWI IBRAHIM HASSAN AL-TIKRITI") < 80);
+  assert.ok(nameSimilarity("Hassan Ali", "OMAR ALI HUSSAIN") < 80);
 });
 
 test("first+last of a longer listed name still clears default minScore", () => {

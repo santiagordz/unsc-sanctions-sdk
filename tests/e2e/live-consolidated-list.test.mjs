@@ -43,9 +43,12 @@ test("README example search finds Dawood Ibrahim as QDi.135 first", async () => 
   assert.ok(result.matches[0].score >= 95);
 });
 
-test("live original-script search finds Al-Qaida", async () => {
-  const r = await new UNSCSanctionsClient().search({ name: "القاعدة" });
+test("live original-script search finds Al-Qaida below the strong-match floor", async () => {
+  const client = new UNSCSanctionsClient();
+  assert.equal((await client.search({ name: "القاعدة" })).total, 0);
+  const r = await client.search({ name: "القاعدة", minScore: 70 });
   assert.equal(r.matches[0].referenceNumber, "QDe.004");
+  assert.equal(r.matches[0].score, 79);
 });
 
 test("live filter-only search by committee returns score null", async () => {

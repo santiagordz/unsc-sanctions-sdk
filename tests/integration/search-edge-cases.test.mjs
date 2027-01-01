@@ -14,7 +14,6 @@ test("known listed names match above the default minScore", () => {
     ["Dawood Ibrahim", "QDi.135"],
     ["BOSCO NTAGANDA", "CDi.030"],
     ["LASHKAR-E-TAYYIBA", "QDe.118"],
-    ["القاعدة", "QDe.004"],
     ["محمد لكحل", "QDi.062"],
     ["Allied Democratic Forces", "CDe.001"],
     ["Eric Badege", "CDi.001"],
@@ -24,6 +23,13 @@ test("known listed names match above the default minScore", () => {
     assert.equal(res.matches[0]?.referenceNumber, ref, name);
     assert.ok(res.matches[0].score >= 80, `${name} score=${res.matches[0]?.score}`);
   }
+});
+
+test("one-word listed original-script names cap below default minScore", () => {
+  assert.equal(searchConsolidatedList(list, { name: "القاعدة" }).total, 0);
+  const res = searchConsolidatedList(list, { name: "القاعدة", minScore: 70, limit: 1 });
+  assert.equal(res.matches[0]?.referenceNumber, "QDe.004");
+  assert.equal(res.matches[0]?.score, 79);
 });
 
 test("innocent full Western names do not match at default minScore", () => {

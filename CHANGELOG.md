@@ -21,7 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Product rule:** a one-word query is not a strong hit. Non-exact single-token scores cap below 80; use a full name for a strong match. Exact normalized equality still scores 100.
+- **Product rule:** after normalize + dropping particles, a one-word query never scores above 79 — including exact equality with a one-word listed name/alias. It can still appear when `minScore` is lowered; use a full name for a strong match. Multi-token exact equality still scores 100.
+- Containment boosts ignore loose phonetic pairs (e.g. `Hassan`/`Hussain`) unless length is nearly equal; blocks `Hassan Ali`→`OMAR ALI HUSSAIN` at default `minScore` without dropping `Osama`/`Usama` recall.
 - README example output uses the live score for `"Dawood Ibrahim"` after the current matcher.
 
 ### Added

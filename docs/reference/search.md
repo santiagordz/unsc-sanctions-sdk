@@ -70,8 +70,8 @@ Similarity score from 0 to 100. Both inputs are normalized internally.
 - Empty normalized either side returns `0`.
 - Exact normalized equality returns `100`.
 - Inputs longer than `MAX_NAME_LENGTH` throw `UNSCValidationError`.
-- Short single-token queries (normalized length under 4) only match via exact equality; otherwise they score `0`.
-- Non-exact single-token queries (any length) score at most `79` (product rule: use a full name for a strong hit).
+- Short single-content-token queries (normalized length under 4) score `0` against longer names.
+- Any single-content-token query scores at most `79`, including exact equality with a one-word listed name/alias (product rule: use a full name for a strong hit).
 - Otherwise aligns tokens 1:1 and scores `quality × harmonicMean(queryCoverage, candidateCoverage)` over strong pairwise matches. A containment boost applies when every query token has a strong exclusive alignment. Non-exact results return at most `99`.
 
 **Example:** `nameSimilarity("Dawood Ibrahim", "DAWOOD IBRAHIM KASKAR")` returns at least `95`.

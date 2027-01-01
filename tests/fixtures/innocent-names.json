@@ -1,5 +1,5 @@
 {
-  "description": "Common / 'innocent' names for false-positive screening. Round 4 reinstates previously dropped singles and pairs. Names are never removed for scoring high. Exact listed strings are expectedExactListedMatches. Multi-word names that still clear minScore via reorder, first+last, or transliteration of a real listed primary/alias are expectedRelatedListedHits (expected screener hits, not corpus bugs).",
+  "description": "Common / 'innocent' names for false-positive screening. Names are never removed for scoring high. One-word queries are capped at 79 even when they exactly equal a listed primary/alias (product rule). Multi-word names that still clear minScore via reorder, first+last, or boost-grade transliteration of a real listed name are expectedRelatedListedHits.",
   "validatedAgainst": {
     "dateGenerated": "2027-01-01T00:00:07.124Z",
     "individualCount": 733,
@@ -26,62 +26,42 @@
     "Ming",
     "Martinez"
   ],
-  "expectedExactListedMatches": [
+  "exactListedSinglesCappedAt79": [
     {
       "name": "George",
-      "score": 100,
+      "score": 79,
       "ref": "QDi.406",
-      "matched": "George",
-      "matchedOn": "alias"
+      "matched": "George"
     },
     {
       "name": "Yusuf",
-      "score": 100,
+      "score": 79,
       "ref": "QDi.335",
-      "matched": "Yusuf",
-      "matchedOn": "alias"
+      "matched": "Yusuf"
     },
     {
       "name": "Mustafa",
-      "score": 100,
+      "score": 79,
       "ref": "QDi.129",
-      "matched": "Mustafa",
-      "matchedOn": "alias"
+      "matched": "Mustafa"
     },
     {
       "name": "Hassan",
-      "score": 100,
+      "score": 79,
       "ref": "IQi.061",
-      "matched": "Hassan",
-      "matchedOn": "alias"
-    },
-    {
-      "name": "Khalid",
-      "score": 100,
-      "ref": "QDi.245",
-      "matched": "Khalid",
-      "matchedOn": "alias"
+      "matched": "Hassan"
     },
     {
       "name": "Tariq",
-      "score": 100,
+      "score": 79,
       "ref": "QDi.296",
-      "matched": "Tariq",
-      "matchedOn": "alias"
-    },
-    {
-      "name": "Ahmed",
-      "score": 100,
-      "ref": "QDi.020",
-      "matched": "Ahmed",
-      "matchedOn": "alias"
+      "matched": "Tariq"
     },
     {
       "name": "John",
-      "score": 100,
+      "score": 79,
       "ref": "QDi.406",
-      "matched": "John",
-      "matchedOn": "alias"
+      "matched": "John"
     }
   ],
   "expectedRelatedListedHits": [
@@ -91,20 +71,6 @@
       "ref": "QDi.042",
       "matched": "Mohammed Hassan Ibrahim",
       "matchedOn": "alias"
-    },
-    {
-      "name": "Hassan Ali",
-      "score": 95,
-      "ref": "QDi.359",
-      "matched": "OMAR ALI HUSSAIN",
-      "matchedOn": "name"
-    },
-    {
-      "name": "Hassan Rahman",
-      "score": 95,
-      "ref": "TAi.096",
-      "matched": "MOHAMMAD HASAN RAHMANI",
-      "matchedOn": "name"
     },
     {
       "name": "Khalid Hassan",
@@ -123,9 +89,9 @@
     {
       "name": "Omar Hassan",
       "score": 95,
-      "ref": "QDi.333",
-      "matched": "Seifallah ben Amor ben Hassine",
-      "matchedOn": "alias"
+      "ref": "SOi.009",
+      "matched": "HASSAN MAHAT OMAR",
+      "matchedOn": "name"
     },
     {
       "name": "Omar Ali",
@@ -150,13 +116,13 @@
     },
     {
       "name": "Ahmed Hassan",
-      "score": 98,
-      "ref": "QDi.192",
-      "matched": "Ahmad Hasan",
-      "matchedOn": "alias"
+      "score": 95,
+      "ref": "CDi.040",
+      "matched": "AHMAD MAHMOOD HASSAN",
+      "matchedOn": "name"
     }
   ],
-  "note": "Product rule (Santi via Catador): a one-word query is not a strong hit unless exact normalized equality. Non-exact single-token scores stay <80. Screen with a full name for a strong match.",
+  "note": "Product rule: after normalize + dropping particles, a one-word query never scores above 79 — including exact equality with a listed one-word name/alias. It can still appear when minScore is lowered, but it is never a strong hit.",
   "names": [
     "George",
     "Yusuf",
@@ -552,17 +518,17 @@
     "James Omar Wilson"
   ],
   "scoreDistributionAtValidation": {
-    "ge80": 18,
-    "b75": 3,
-    "b50": 123,
+    "ge80": 8,
+    "b75": 12,
+    "b50": 124,
     "lt50": 248
   },
-  "maxScoreAtValidation": 100,
+  "maxScoreAtValidation": 99,
   "maxScoreExample": {
-    "name": "George",
-    "score": 100,
-    "matched": "George",
-    "ref": "QDi.406"
+    "name": "Omar Ali",
+    "score": 99,
+    "matched": "Ali Omar",
+    "ref": "QDi.247"
   },
-  "singleTokenNonExactMax": 79
+  "singleTokenMax": 79
 }

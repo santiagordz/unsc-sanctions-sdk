@@ -4,6 +4,7 @@ import {
   parseConsolidatedXml,
   searchConsolidatedList,
   nameSimilarity,
+  normalizeName,
   UNSCSanctionsClient,
   UNSCError,
   UNSCValidationError,
@@ -13,6 +14,34 @@ import { fixture } from "../helpers.mjs";
 
 const xml = fixture("consolidated_sample.xml");
 const list = parseConsolidatedXml(xml);
+
+const PARTICLES = new Set([
+  "bin",
+  "bint",
+  "ibn",
+  "al",
+  "el",
+  "ul",
+  "ud",
+  "abd",
+  "abu",
+  "umm",
+  "ben",
+  "von",
+  "van",
+  "de",
+  "da",
+  "di",
+  "del",
+  "la",
+  "le",
+]);
+
+function contentTokenCount(name) {
+  const tokens = normalizeName(name).split(" ").filter(Boolean);
+  const content = tokens.filter((t) => !PARTICLES.has(t));
+  return (content.length > 0 ? content : tokens).length;
+}
 
 test("fixture still parses to 6 individuals and 3 entities after XML well-formedness checks", () => {
   assert.equal(list.individuals.length, 6);
@@ -28,24 +57,31 @@ test("short stopwords and three-letter tokens do not match the fixture at defaul
 });
 
 test("fixture primary names, first aliases, reversed tokens, casing and accent variants still match", () => {
-  const queries = [];
+  const multi = [];
+  const single = [];
   for (const rec of [...list.individuals, ...list.entities]) {
     const primary = rec.type === "Individual" ? rec.fullName : rec.name;
-    queries.push({ q: primary, ref: rec.referenceNumber });
-    queries.push({ q: primary.toLowerCase(), ref: rec.referenceNumber });
-    if (rec.aliases[0]) queries.push({ q: rec.aliases[0].name, ref: rec.referenceNumber });
+    for (const q of [primary, primary.toLowerCase(), ...(rec.aliases[0] ? [rec.aliases[0].name] : [])]) {
+      (contentTokenCount(q) <= 1 ? single : multi).push({ q, ref: rec.referenceNumber });
+    }
     const parts = primary.split(" ").filter(Boolean);
-    if (parts.length >= 2) queries.push({ q: [...parts].reverse().join(" "), ref: rec.referenceNumber });
+    if (parts.length >= 2) multi.push({ q: [...parts].reverse().join(" "), ref: rec.referenceNumber });
   }
-  queries.push({
+  multi.push({
     q: "Forces Démocratiques Alliées-Armée Nationale de Libération de l'Ouganda",
     ref: "CDe.001",
   });
-  assert.ok(queries.length >= 20);
-  for (const { q, ref } of queries) {
+  assert.ok(multi.length >= 15);
+  for (const { q, ref } of multi) {
     const res = searchConsolidatedList(list, { name: q, limit: 8 });
     const hit = res.matches.find((m) => m.referenceNumber === ref);
     assert.ok(hit && hit.score >= 80, `${q} -> ${ref} score=${hit?.score}`);
+  }
+  for (const { q, ref } of single) {
+    const res = searchConsolidatedList(list, { name: q, minScore: 0, limit: 8 });
+    const hit = res.matches.find((m) => m.referenceNumber === ref);
+    assert.ok(hit, `single-token ${q} missing ${ref}`);
+    assert.ok(hit.score < 80, `single-token ${q} score=${hit.score}`);
   }
 });
 
@@ -65,8 +101,10 @@ test("omitting name still performs a filter-only search with score null", () => 
 
 test("name length 511 and 512 are accepted and 513 is rejected", () => {
   assert.equal(MAX_NAME_LENGTH, 512);
-  assert.equal(nameSimilarity("A".repeat(511), "A".repeat(511)), 100);
-  assert.equal(nameSimilarity("A".repeat(512), "A".repeat(512)), 100);
+  // One-word queries cap at 79 even when exact; use two tokens for a true 100.
+  assert.equal(nameSimilarity("A".repeat(511), "A".repeat(511)), 79);
+  assert.equal(nameSimilarity("A".repeat(255) + " " + "B".repeat(256), "A".repeat(255) + " " + "B".repeat(256)), 100);
+  assert.equal(nameSimilarity("A".repeat(512), "A".repeat(512)), 79);
   assert.throws(() => nameSimilarity("A".repeat(513), "A".repeat(513)), UNSCValidationError);
   assert.throws(() => searchConsolidatedList(list, { name: "A".repeat(513) }), UNSCValidationError);
 });

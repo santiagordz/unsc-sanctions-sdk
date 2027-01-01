@@ -132,6 +132,13 @@ const MIN_TOKEN_LEN_RATIO = 0.65;
 const MIN_PHONETIC_LEN_RATIO = 0.7;
 
 /**
+ * Phonetic pairs this close in length may participate in containment boosts
+ * (Osama/Usama). Looser phonetic pairs (Hassan/Hussain) still align as strong
+ * for base score but do not unlock the ≥95 boost alone.
+ */
+const MIN_BOOST_PHONETIC_LEN_RATIO = 0.95;
+
+/**
  * Name particles that may appear in Arabic / Romance names. They can match each
  * other but do not dilute content-token coverage when left unmatched on one side.
  */
@@ -197,35 +204,45 @@ function isParticle(token: string): boolean {
   return NAME_PARTICLES.has(token);
 }
 
+type TokenMatchGrade = "none" | "phonetic" | "boost";
+
 /**
- * Pairwise token similarity for 1:1 alignment.
+ * Pairwise token match for 1:1 alignment.
  * Strong matches come from exact equality, tight 1-edit typos, or phonetic
  * transliteration with comparable lengths. Open-ended prefix matching is not
  * used (it caused Ming→MINING / John→JOHNSON false positives).
+ * `boost` grade is exact / 1-edit / near-equal-length phonetic; looser phonetic
+ * still counts as strong for the base score but not for containment boosts.
  */
-function tokenPairSimilarity(a: string, b: string): number {
-  if (a === b) return 1;
-  if (Math.min(a.length, b.length) < MIN_FUZZY_TOKEN_LEN) return 0;
+function tokenPairMatch(a: string, b: string): { similarity: number; grade: TokenMatchGrade } {
+  if (a === b) return { similarity: 1, grade: "boost" };
+  if (Math.min(a.length, b.length) < MIN_FUZZY_TOKEN_LEN) return { similarity: 0, grade: "none" };
   const maxLen = Math.max(a.length, b.length);
   const ratio = Math.min(a.length, b.length) / maxLen;
-  if (ratio < MIN_TOKEN_LEN_RATIO) return 0;
+  if (ratio < MIN_TOKEN_LEN_RATIO) return { similarity: 0, grade: "none" };
 
   if (nameTokenKey(a) === nameTokenKey(b) && ratio >= MIN_PHONETIC_LEN_RATIO) {
-    return 0.92;
+    return {
+      similarity: 0.92,
+      grade: ratio >= MIN_BOOST_PHONETIC_LEN_RATIO ? "boost" : "phonetic",
+    };
   }
 
   const dist = levenshtein(a, b);
   const sim = stringSimilarity(a, b);
   // Tight character typos only (dawod/dawood, laden/ladin). Two-edit JW pairs like
   // martinez/marine stay below the strong floor.
-  if (sim >= STRONG_TOKEN_SIM && dist <= 1 && ratio >= 0.7) return Math.max(sim, STRONG_TOKEN_SIM);
-  return 0;
+  if (sim >= STRONG_TOKEN_SIM && dist <= 1 && ratio >= 0.7) {
+    return { similarity: Math.max(sim, STRONG_TOKEN_SIM), grade: "boost" };
+  }
+  return { similarity: 0, grade: "none" };
 }
 
 interface TokenAlignment {
   queryIndex: number;
   candidateIndex: number;
   similarity: number;
+  grade: TokenMatchGrade;
 }
 
 /** Greedy exclusive 1:1 alignment of query tokens to candidate tokens by descending similarity. */
@@ -233,8 +250,15 @@ function alignTokens(queryTokens: string[], candidateTokens: string[]): TokenAli
   const pairs: TokenAlignment[] = [];
   for (let i = 0; i < queryTokens.length; i++) {
     for (let j = 0; j < candidateTokens.length; j++) {
-      const similarity = tokenPairSimilarity(queryTokens[i], candidateTokens[j]);
-      if (similarity > 0) pairs.push({ queryIndex: i, candidateIndex: j, similarity });
+      const match = tokenPairMatch(queryTokens[i], candidateTokens[j]);
+      if (match.similarity > 0) {
+        pairs.push({
+          queryIndex: i,
+          candidateIndex: j,
+          similarity: match.similarity,
+          grade: match.grade,
+        });
+      }
     }
   }
   pairs.sort(
@@ -255,18 +279,27 @@ function alignTokens(queryTokens: string[], candidateTokens: string[]): TokenAli
   return chosen;
 }
 
+function contentTokenIndexes(tokens: string[]): number[] {
+  const content = tokens
+    .map((t, i) => ({ t, i }))
+    .filter(({ t }) => !isParticle(t))
+    .map(({ i }) => i);
+  return content.length > 0 ? content : tokens.map((_, i) => i);
+}
+
 /**
  * Computes a similarity score, 0–100, between a query name and a candidate name.
- * Both inputs are normalized internally. Exact matches score 100.
+ * Both inputs are normalized internally.
  *
  * Design:
  * - Align tokens 1:1; only strong pairs count (exact, 1-edit typo, or phonetic fold).
  * - Score = quality × harmonicMean(queryCoverage, candidateCoverage) over content tokens.
  * - Particles (bin/al/…) are optional and do not dilute coverage.
- * - Single-token queries never clear the default minScore unless exact (product rule:
- *   screen with a full name for a strong hit).
- * - Containment boost (≥95) requires full query content coverage and candidate content
- *   coverage ≥ 50% (keeps first+last of long names; blocks 2 tokens inside a 5-token name).
+ * - Product rule: after normalize + dropping particles, a single-token query never scores
+ *   above 79 — including exact equality with a one-word listed name/alias. It can still
+ *   surface when the caller lowers minScore, but it is never a strong hit.
+ * - Containment boost (≥95) requires full query content coverage and boost-grade candidate
+ *   coverage (endpoints or ≥ 2/3). Loose phonetic pairs (Hassan/Hussain) do not unlock it.
  */
 export function nameSimilarity(query: string, candidate: string): number {
   if (typeof query !== "string" || typeof candidate !== "string") {
@@ -278,42 +311,38 @@ export function nameSimilarity(query: string, candidate: string): number {
   const q = normalizeName(query);
   const c = normalizeName(candidate);
   if (!q || !c) return 0;
-  if (q === c) return 100;
 
   const qTokens = q.split(" ");
   const cTokens = c.split(" ");
+  const qIdx = contentTokenIndexes(qTokens);
+  const cIdx = contentTokenIndexes(cTokens);
+  const singleContentQuery = qIdx.length === 1;
+
+  // Product rule applies even to exact normalized equality of one-word names.
+  if (q === c) return singleContentQuery ? 79 : 100;
+
   // A short single-token query ("the", "a", "lee") must not score highly just because
-  // that token appears inside a longer listed name; only exact full-string equality (above) matches.
-  if (qTokens.length === 1 && q.length < MIN_FUZZY_TOKEN_LEN) return 0;
+  // that token appears inside a longer listed name.
+  if (singleContentQuery && qTokens[qIdx[0]].length < MIN_FUZZY_TOKEN_LEN) return 0;
 
   const aligned = alignTokens(qTokens, cTokens);
   const queryStrong = new Array<boolean>(qTokens.length).fill(false);
   const candidateStrong = new Array<boolean>(cTokens.length).fill(false);
+  const candidateBoost = new Array<boolean>(cTokens.length).fill(false);
   let strongSum = 0;
   let strongCount = 0;
   for (const pair of aligned) {
     if (pair.similarity < STRONG_TOKEN_SIM) continue;
     queryStrong[pair.queryIndex] = true;
     candidateStrong[pair.candidateIndex] = true;
+    if (pair.grade === "boost") candidateBoost[pair.candidateIndex] = true;
     strongSum += pair.similarity;
     strongCount++;
   }
 
-  const queryContentIdx = qTokens
-    .map((t, i) => ({ t, i }))
-    .filter(({ t }) => !isParticle(t))
-    .map(({ i }) => i);
-  const candContentIdx = cTokens
-    .map((t, i) => ({ t, i }))
-    .filter(({ t }) => !isParticle(t))
-    .map(({ i }) => i);
-
-  // Fall back to all tokens if everything was a particle (unusual).
-  const qIdx = queryContentIdx.length > 0 ? queryContentIdx : qTokens.map((_, i) => i);
-  const cIdx = candContentIdx.length > 0 ? candContentIdx : cTokens.map((_, i) => i);
-
   const queryCoverage = qIdx.filter((i) => queryStrong[i]).length / qIdx.length;
   const candidateCoverage = cIdx.filter((i) => candidateStrong[i]).length / cIdx.length;
+  const boostCandidateCoverage = cIdx.filter((i) => candidateBoost[i]).length / cIdx.length;
   const quality = strongCount === 0 ? 0 : strongSum / strongCount;
   const coverage =
     queryCoverage + candidateCoverage === 0
@@ -322,21 +351,21 @@ export function nameSimilarity(query: string, candidate: string): number {
 
   let score = quality * coverage;
 
-  // Product rule: a one-word query is not a strong hit unless exact (already returned 100).
-  if (qTokens.length === 1) {
+  if (singleContentQuery) {
     return Math.min(79, Math.round(score * 100));
   }
 
-  // Multi-token containment boost. Full query content coverage alone is not enough
-  // (Ibrahim Hassan inside a longer listed name). Require either strong candidate
-  // coverage (≥ 2/3, e.g. first+last of a 3-token name) or that the candidate's
-  // first and last content tokens are both explained (first+last of longer names).
+  // Multi-token containment boost. Full query content coverage alone is not enough.
+  // Boost-grade candidate coverage (≥ 2/3) or boost-grade first+last endpoints required
+  // so Hassan≈Hussain + Ali inside OMAR ALI HUSSAIN does not clear minScore by itself.
   if (queryCoverage === 1 && qIdx.some((i) => qTokens[i].length >= MIN_FUZZY_TOKEN_LEN)) {
     const first = cIdx[0];
     const last = cIdx[cIdx.length - 1];
-    const endpointsMatched = candidateStrong[first] && candidateStrong[last];
-    if (candidateCoverage >= 2 / 3 || endpointsMatched) {
-      score = Math.max(score, qIdx.length === cIdx.length && candidateCoverage === 1 ? 0.98 : 0.95);
+    const endpointsMatched = candidateBoost[first] && candidateBoost[last];
+    if (boostCandidateCoverage >= 2 / 3 || endpointsMatched) {
+      const fullBoost =
+        qIdx.length === cIdx.length && boostCandidateCoverage === 1 && candidateCoverage === 1;
+      score = Math.max(score, fullBoost ? 0.98 : 0.95);
     }
   }
 

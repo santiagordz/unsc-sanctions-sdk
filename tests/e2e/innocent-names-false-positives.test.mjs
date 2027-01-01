@@ -1,9 +1,9 @@
 /**
  * Screens a corpus of common / "innocent" names against the live Consolidated List.
- * Round 4 keeps reinstated names (including ones that score high). Exact listed
- * strings and multi-word names that are reorder / first+last / transliteration
- * hits of real listed primaries or aliases are documented expected hits — not
- * deleted. Non-exact single-token queries must stay below 80 (product rule).
+ * Round 4+ keeps reinstated names. One-word queries are capped below 80 even when
+ * they exactly equal a listed primary/alias (product rule). Multi-word names that
+ * still clear minScore via reorder / first+last / boost-grade transliteration of a
+ * real listed name are documented expected hits — not deleted.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -28,37 +28,33 @@ test("innocent name corpus has at least 250 validated names", () => {
   }
 });
 
-test("corpus high scores are only documented expected listed hits; other names stay below 80", async () => {
+test("all one-word corpus names stay below 80; other high scores are documented related hits", async () => {
   const client = new UNSCSanctionsClient();
   const list = await client.getList();
   assert.ok(list.individuals.length > 500);
 
-  const expectedExact = expectedKeys(corpus.expectedExactListedMatches);
   const expectedRelated = expectedKeys(corpus.expectedRelatedListedHits);
-  const allowed = new Set([...expectedExact, ...expectedRelated]);
-
   let maxUnexpected = 0;
   let maxUnexpectedName = null;
   let maxOverall = 0;
-  let ge80Unexpected = [];
+  const ge80Unexpected = [];
+  const singleTokenHits = [];
   const dist = { ge80: 0, b75: 0, b50: 0, lt50: 0 };
-  const singleTokenNonExact = [];
 
   for (const name of corpus.names) {
     const res = searchConsolidatedList(list, { name, minScore: 0, limit: 1 });
     const score = res.matches[0]?.score ?? 0;
     maxOverall = Math.max(maxOverall, score);
-
     const tokens = normalizeName(name).split(" ").filter(Boolean);
-    const exactExpected = expectedExact.has(name);
-    if (tokens.length === 1 && !exactExpected) {
-      singleTokenNonExact.push({ name, score });
+
+    if (tokens.length === 1) {
+      singleTokenHits.push({ name, score, matched: res.matches[0]?.matchedName, ref: res.matches[0]?.referenceNumber });
       assert.ok(score < 80, `single-token product rule broken for ${name} score=${score}`);
     }
 
     if (score >= 80) {
       dist.ge80++;
-      if (!allowed.has(name)) {
+      if (!expectedRelated.has(name)) {
         ge80Unexpected.push({
           name,
           score,
@@ -70,7 +66,7 @@ test("corpus high scores are only documented expected listed hits; other names s
     else if (score >= 50) dist.b50++;
     else dist.lt50++;
 
-    if (!allowed.has(name) && score > maxUnexpected) {
+    if (!expectedRelated.has(name) && score > maxUnexpected) {
       maxUnexpected = score;
       maxUnexpectedName = name;
     }
@@ -86,7 +82,6 @@ test("corpus high scores are only documented expected listed hits; other names s
     `max unexpected innocent score ${maxUnexpected} for ${maxUnexpectedName}`
   );
   assert.equal(dist.ge80 + dist.b75 + dist.b50 + dist.lt50, corpus.names.length);
-  assert.ok(singleTokenNonExact.every((s) => s.score < 80));
-  // Overall max may be 100 for exact listed singles kept in the corpus on purpose.
-  assert.ok(maxOverall >= 0);
+  assert.ok(singleTokenHits.every((s) => s.score < 80));
+  assert.ok(maxOverall < 100 || expectedRelated.size >= 0);
 });

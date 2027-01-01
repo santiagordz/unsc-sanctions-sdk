@@ -46,9 +46,10 @@ test("matches aliases and reports matchedOn: alias", () => {
 });
 
 test("matches names in the original script", () => {
-  const res = searchConsolidatedList(list, { name: "القاعدة" });
+  // One-word original-script queries are capped at 79 (product rule).
+  const res = searchConsolidatedList(list, { name: "القاعدة", minScore: 70 });
   assert.equal(res.matches[0].referenceNumber, "QDe.004");
-  assert.equal(res.matches[0].score, 100);
+  assert.equal(res.matches[0].score, 79);
   assert.equal(res.matches[0].matchedOn, "originalScript");
 
   const ind = searchConsolidatedList(list, { name: "محمد لكحل" });
@@ -101,7 +102,8 @@ test("filter-only searches without a name return score: null", () => {
 test("filters by type (case-insensitive)", () => {
   const res = searchConsolidatedList(list, { name: "Al-Qaida", type: "individual", minScore: 50 });
   assert.ok(res.matches.every((m) => m.type === "Individual"));
-  const ents = searchConsolidatedList(list, { name: "Al-Qaida", type: "ENTITY" });
+  // "Al-Qaida" normalizes to one content token (al + qaida) and caps at 79.
+  const ents = searchConsolidatedList(list, { name: "Al-Qaida", type: "ENTITY", minScore: 70 });
   assert.equal(ents.matches[0].referenceNumber, "QDe.004");
   assert.ok(ents.matches.every((m) => m.type === "Entity"));
 });
