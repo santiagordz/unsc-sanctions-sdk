@@ -2,7 +2,9 @@
  * unsc-sanctions-sdk – deterministic screening / search engine.
  */
 import { UNSCValidationError } from "./errors.js";
+import { cleanParentheticalPiece, isMetadataParenthetical, shouldInlineParenthetical, } from "./parentheticals.js";
 import { canonicalizeNameToken } from "./transliteration.js";
+export { classifyParentheticalSegment, cleanParentheticalPiece, isMetadataParenthetical, shouldInlineParenthetical, } from "./parentheticals.js";
 /** Default `minScore` applied when a `name` is given. */
 export const DEFAULT_MIN_SCORE = 80;
 /**
@@ -47,31 +49,17 @@ export function normalizeName(input) {
         .trim()
         .replace(/\s+/g, " ");
 }
-/** Parentheticals that are list metadata / notes, not name aliases. */
-function isMetadataParenthetical(inner) {
-    const t = inner.trim();
-    if (!t)
-        return true;
-    return (/^(combat\s+name|previously\s+listed\s+as|low\s+quality|good\s+quality)$/i.test(t) ||
-        /\b(passport|date of issue|date of birth|identity|identification number|documents?\s+have\s+been|confiscated)\b/i.test(t) ||
-        /^false\s+identity\b/i.test(t));
-}
-/** Strip aka / original-script labels from one parenthetical piece. */
-function cleanParentheticalPiece(piece) {
-    return piece
-        .replace(/^(a\.?\s*k\.?\s*a\.?|aka|also known as|f\.?\s*k\.?\s*a\.?|formerly known as|original script)\s*:?\s*/i, "")
-        .trim();
-}
 /**
  * Split a listed name into matchable forms:
  * - text with parentheticals removed
- * - text with parentheticals inlined (for mid-name qualifiers like
- *   `LEADER (HONG KONG) INTERNATIONAL`; metadata notes are not inlined)
- * - each **trailing** parenthetical segment as its own alias (`;`-split,
- *   with `a.k.a.` / `original script` labels stripped; metadata notes dropped)
+ * - text with parentheticals inlined (for mid-name place qualifiers like
+ *   `LEADER (HONG KONG) INTERNATIONAL`)
+ * - each **trailing** parenthetical segment classified as
+ *   {@link classifyParentheticalSegment} `"alias_or_acronym"` (`;`-split,
+ *   with `a.k.a.` / `original script` labels stripped)
  *
- * Mid-name `(…)` content is not promoted to a standalone alias (avoids
- * `Hong Kong` alone matching a company whose legal name embeds that qualifier).
+ * Location/branch notes, country-only trailers, document blurbs and list
+ * markers are never promoted to standalone aliases.
  */
 export function expandParentheticalNameForms(name) {
     const forms = [];
@@ -108,19 +96,18 @@ export function expandParentheticalNameForms(name) {
             add(cleaned);
         }
     }
-    // Mid-name qualifiers (e.g. LEADER (HONG KONG) INTERNATIONAL) stay searchable via
-    // an inlined form. Trailing-only parentheses are already separate aliases above —
-    // inlining those would turn "Abubakar (original script: …)" into a fake multi-token
-    // exact match at 100.
+    // Mid-name place qualifiers stay searchable via an inlined form. Trailing-only
+    // parentheses are already separate aliases above — inlining those would turn
+    // "Abubakar (original script: …)" into a fake multi-token exact match at 100.
     if (hasEmbedded) {
         const inlined = name
             .replace(/\(([^)]*)\)/g, (_full, inner) => {
-            if (isMetadataParenthetical(inner))
+            if (!shouldInlineParenthetical(inner))
                 return " ";
             const pieces = inner
                 .split(/;/)
                 .map(cleanParentheticalPiece)
-                .filter((p) => p && !isMetadataParenthetical(p));
+                .filter((p) => p && shouldInlineParenthetical(p));
             return pieces.length > 0 ? ` ${pieces.join(" ")} ` : " ";
         })
             .replace(/\s+/g, " ")

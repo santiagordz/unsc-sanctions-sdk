@@ -2,6 +2,8 @@
  * unsc-sanctions-sdk – deterministic screening / search engine.
  */
 import type { UnscConsolidatedList, UnscSearchParams, UnscSearchResponse } from "./types.js";
+export { classifyParentheticalSegment, cleanParentheticalPiece, isMetadataParenthetical, shouldInlineParenthetical, } from "./parentheticals.js";
+export type { ParentheticalKind } from "./parentheticals.js";
 /** Default `minScore` applied when a `name` is given. */
 export declare const DEFAULT_MIN_SCORE = 80;
 /**
@@ -24,13 +26,14 @@ export declare function normalizeName(input: string): string;
 /**
  * Split a listed name into matchable forms:
  * - text with parentheticals removed
- * - text with parentheticals inlined (for mid-name qualifiers like
- *   `LEADER (HONG KONG) INTERNATIONAL`; metadata notes are not inlined)
- * - each **trailing** parenthetical segment as its own alias (`;`-split,
- *   with `a.k.a.` / `original script` labels stripped; metadata notes dropped)
+ * - text with parentheticals inlined (for mid-name place qualifiers like
+ *   `LEADER (HONG KONG) INTERNATIONAL`)
+ * - each **trailing** parenthetical segment classified as
+ *   {@link classifyParentheticalSegment} `"alias_or_acronym"` (`;`-split,
+ *   with `a.k.a.` / `original script` labels stripped)
  *
- * Mid-name `(…)` content is not promoted to a standalone alias (avoids
- * `Hong Kong` alone matching a company whose legal name embeds that qualifier).
+ * Location/branch notes, country-only trailers, document blurbs and list
+ * markers are never promoted to standalone aliases.
  */
 export declare function expandParentheticalNameForms(name: string): string[];
 /** Normalizes an identifier (document number) by keeping only letters and digits. */

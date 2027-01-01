@@ -18,9 +18,12 @@ export {
   nameSimilarity,
   normalizeName,
   normalizeIdentifier,
+  expandParentheticalNameForms,
+  classifyParentheticalSegment,
   DEFAULT_MIN_SCORE,
   MAX_NAME_LENGTH,
 } from "./search.js";
+export type { ParentheticalKind } from "./search.js";
 export {
   canonicalizeNameToken,
   TRANSLITERATION_SYNONYM_GROUPS,
