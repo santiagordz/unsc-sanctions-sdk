@@ -33,4 +33,5 @@ Parses official Consolidated List XML into typed objects. Pure function. No netw
 **Throws:** `UNSCError` when:
 
 - `xml` is not a non-empty string
+- `xml` is truncated or not well-formed (unclosed elements); Cheerio would otherwise auto-close tags and return a silently incomplete list
 - the root element `<CONSOLIDATED_LIST>` is missing

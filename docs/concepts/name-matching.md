@@ -23,7 +23,7 @@ Document numbers use `normalizeIdentifier`, which keeps only letters and digits 
 - Otherwise the function blends token coverage (favoring query tokens found in the candidate), whole-string similarity, and Jaro-Winkler / Levenshtein similarity. Query tokens of length 3 or more that are prefixes of a longer candidate token get a boost. There are also whole-token containment and “all query tokens present” boosts before a final rounding step.
 - Non-exact paths return at most `99`.
 
-Against the built package, `nameSimilarity("Dawood Ibrahim", "DAWOOD IBRAHIM KASKAR")` returns `99`. Unit tests require partial-name hits such as that pair to score at least `95`.
+Against the built package, `nameSimilarity("Dawood Ibrahim", "DAWOOD IBRAHIM KASKAR")` returns at least `95` via the containment boost when every query token is long enough to be a meaningful name part. Short single-token queries (under 4 characters) only match via exact full-string equality, so stopwords and tiny fuzzy hits do not clear the default `minScore`.
 
 ## How search applies the score
 

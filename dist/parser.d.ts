@@ -9,7 +9,8 @@ import type { UnscConsolidatedList } from "./types.js";
  * addresses, places of birth, documents and dates of birth) are omitted, and
  * whitespace used to wrap long XML text is collapsed.
  *
- * @throws {UNSCError} if the input is not a `<CONSOLIDATED_LIST>` document.
+ * @throws {UNSCError} if the input is not a `<CONSOLIDATED_LIST>` document,
+ *   or if the XML is truncated / not well-formed.
  */
 export declare function parseConsolidatedXml(xml: string): UnscConsolidatedList;
 //# sourceMappingURL=parser.d.ts.map

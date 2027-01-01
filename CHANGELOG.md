@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- Name matching no longer boosts short single-token / stopword queries (e.g. `"the"`, `"Lee"`) above the default `minScore`.
+- `parseConsolidatedXml` rejects truncated or unclosed XML instead of returning a silently incomplete list.
+- `searchConsolidatedList` rejects empty, whitespace-only, and `null` `name` values with `UNSCValidationError`.
+- `nameSimilarity` / search `name` reject inputs longer than `MAX_NAME_LENGTH` (512) to avoid pathological Levenshtein cost.
+
+### Added
+
+- ESLint flat config (`npm run lint`) with TypeScript support.
+- `MAX_NAME_LENGTH` export.
+- npm `overrides` for `parse5` and `css-what` to clear audit findings that can be fixed without breaking Cheerio; remaining `domutils` issues require a Cheerio major that would break the parser.
+
 ## [0.1.1] - 2026-12-30
 
 ### Changed

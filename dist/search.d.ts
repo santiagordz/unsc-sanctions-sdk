@@ -5,6 +5,12 @@ import type { UnscConsolidatedList, UnscSearchParams, UnscSearchResponse } from 
 /** Default `minScore` applied when a `name` is given. */
 export declare const DEFAULT_MIN_SCORE = 80;
 /**
+ * Maximum accepted length for name inputs to `nameSimilarity` / search.
+ * 512 characters covers real UNSC person and entity names (typically under 200)
+ * while rejecting pathological strings that make Levenshtein O(n·m) hang.
+ */
+export declare const MAX_NAME_LENGTH = 512;
+/**
  * Normalizes a name for comparison: Unicode NFKD, removes diacritics and
  * Arabic/Hebrew vowel marks, lower-cases, and turns punctuation into spaces.
  */

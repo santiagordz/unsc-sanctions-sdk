@@ -16,8 +16,28 @@ import type {
 /** Default `minScore` applied when a `name` is given. */
 export const DEFAULT_MIN_SCORE = 80;
 
+/**
+ * Maximum accepted length for name inputs to `nameSimilarity` / search.
+ * 512 characters covers real UNSC person and entity names (typically under 200)
+ * while rejecting pathological strings that make Levenshtein O(n·m) hang.
+ */
+export const MAX_NAME_LENGTH = 512;
+
+/** Tokens shorter than this only match exactly; containment boosts require every query token to be at least this long. */
+const MIN_FUZZY_TOKEN_LEN = 4;
+
 const RECORD_TYPES: UnscRecordType[] = ["Individual", "Entity"];
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function assertNameLength(value: string, param: string): void {
+  if (value.length > MAX_NAME_LENGTH) {
+    throw new UNSCValidationError(
+      `${param} exceeds maximum length of ${MAX_NAME_LENGTH} characters.`,
+      param,
+      value
+    );
+  }
+}
 
 // ─── Normalization ────────────────────────────────────────────────────────────
 
@@ -103,6 +123,8 @@ function jaroWinkler(a: string, b: string): number {
 /** Similarity of two normalized strings, 0–1 (max of Jaro-Winkler and Levenshtein ratio). */
 function stringSimilarity(a: string, b: string): number {
   if (a === b) return 1;
+  // Fuzzy scores on very short strings are unreliable (e.g. "lee"≈"let").
+  if (Math.min(a.length, b.length) < MIN_FUZZY_TOKEN_LEN) return 0;
   const lev = 1 - levenshtein(a, b) / Math.max(a.length, b.length);
   return Math.max(jaroWinkler(a, b), lev);
 }
@@ -111,9 +133,12 @@ function stringSimilarity(a: string, b: string): number {
 function bestTokenSimilarity(q: string, candidates: string[]): number {
   let best = 0;
   for (const c of candidates) {
-    let s = stringSimilarity(q, c);
+    // Short tokens only match exactly; fuzzy matching them against longer tokens creates FPs.
+    let s = q.length < MIN_FUZZY_TOKEN_LEN ? (q === c ? 1 : 0) : stringSimilarity(q, c);
     // A query token that is a prefix of a longer candidate token (e.g. "moham" / "mohammed").
-    if (q.length >= 3 && c.length > q.length && c.startsWith(q)) s = Math.max(s, 0.9);
+    if (q.length >= MIN_FUZZY_TOKEN_LEN && c.length > q.length && c.startsWith(q)) {
+      s = Math.max(s, 0.9);
+    }
     if (s > best) best = s;
     if (best === 1) break;
   }
@@ -133,6 +158,12 @@ function tokenScore(qTokens: string[], cTokens: string[]): number {
  * "Dawood Ibrahim Kaskar") scores at least 95; typos are tolerated.
  */
 export function nameSimilarity(query: string, candidate: string): number {
+  if (typeof query !== "string" || typeof candidate !== "string") {
+    throw new UNSCValidationError("nameSimilarity arguments must be strings.", "name", query);
+  }
+  assertNameLength(query, "name");
+  assertNameLength(candidate, "name");
+
   const q = normalizeName(query);
   const c = normalizeName(candidate);
   if (!q || !c) return 0;
@@ -140,6 +171,10 @@ export function nameSimilarity(query: string, candidate: string): number {
 
   const qTokens = q.split(" ");
   const cTokens = c.split(" ");
+  // A short single-token query ("the", "a", "lee") must not score highly just because
+  // that token appears inside a longer listed name; only exact full-string equality (above) matches.
+  if (qTokens.length === 1 && q.length < MIN_FUZZY_TOKEN_LEN) return 0;
+
   const forward = tokenScore(qTokens, cTokens); // query tokens covered by candidate
   const backward = tokenScore(cTokens, qTokens); // candidate tokens covered by query
   // F-measure-like blend; favour coverage of the query so partial names still match.
@@ -150,16 +185,20 @@ export function nameSimilarity(query: string, candidate: string): number {
 
   let score = Math.max(tokenBlend, joined, full);
 
-  // Query fully contained in candidate as a whole-token sequence, e.g. "al qaida" in "al qaida in iraq".
-  if (qTokens.length < cTokens.length || q !== c) {
+  // Containment boosts only when every query token is long enough to be a meaningful name part.
+  // Otherwise stopwords like "the" get boosted to ≥95 against aliases such as "The Base".
+  const boostEligible = qTokens.every((t) => t.length >= MIN_FUZZY_TOKEN_LEN);
+
+  // Query fully contained in candidate as a whole-token sequence, e.g. "dawood ibrahim" in "dawood ibrahim kaskar".
+  if (boostEligible && (qTokens.length < cTokens.length || q !== c)) {
     const padded = ` ${c} `;
     if (padded.includes(` ${q} `) || padded.includes(` ${qTokens.slice().reverse().join(" ")} `)) {
-      score = Math.max(score, 95);
+      score = Math.max(score, 0.95);
     }
   }
   // All query tokens exactly present (any order).
-  if (qTokens.every((t) => cTokens.includes(t))) {
-    score = Math.max(score, qTokens.length === cTokens.length ? 98 : 95);
+  if (boostEligible && qTokens.every((t) => cTokens.includes(t))) {
+    score = Math.max(score, qTokens.length === cTokens.length ? 0.98 : 0.95);
   }
 
   return Math.min(99, Math.round(score * 100));
@@ -212,7 +251,20 @@ function validateParams(params: UnscSearchParams): NormalizedParams {
     return t === "" ? undefined : t;
   };
 
-  out.name = str(params.name, "name");
+  // `name` is required to be a real non-empty string when provided; do not coerce ""/null
+  // into a filter-only search that returns the entire list with score:null.
+  if (params.name !== undefined) {
+    if (params.name === null || typeof params.name !== "string") {
+      throw new UNSCValidationError("name must be a non-empty string.", "name", params.name);
+    }
+    assertNameLength(params.name, "name");
+    const trimmed = params.name.trim();
+    if (trimmed === "") {
+      throw new UNSCValidationError("name must be a non-empty string.", "name", params.name);
+    }
+    out.name = trimmed;
+  }
+
   const type = str(params.type, "type");
   if (type) out.type = normalizeType(type);
 
