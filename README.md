@@ -35,10 +35,10 @@ for (const m of result.matches) {
 }
 ```
 
-Output from a live run against the official feed (`dateGenerated` `2026-12-30T00:00:00.870Z`):
+Output from a live run against the official feed (`dateGenerated` `2027-01-01T00:00:07.124Z`):
 
 ```text
-99 QDi.135 DAWOOD IBRAHIM KASKAR Individual Al-Qaida
+95 QDi.135 DAWOOD IBRAHIM KASKAR Individual Al-Qaida
 ```
 
 ## Essential concepts and limits

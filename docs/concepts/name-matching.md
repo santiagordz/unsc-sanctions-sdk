@@ -20,7 +20,7 @@ Document numbers use `normalizeIdentifier`, which keeps only letters and digits 
 
 - Identical normalized strings score `100`.
 - Empty normalized input on either side scores `0`.
-- Otherwise the function blends token coverage (favoring query tokens found in the candidate), whole-string similarity, and Jaro-Winkler / Levenshtein similarity. Query tokens of length 3 or more that are prefixes of a longer candidate token get a boost. There are also whole-token containment and “all query tokens present” boosts before a final rounding step.
+- Otherwise the function takes the harmonic mean of forward and backward token coverage, and only admits whole-string (Jaro-Winkler / Levenshtein) similarity gated by the weaker coverage direction. That keeps a shared given name from scoring like a full two-token match. Query tokens of length 4 or more that are prefixes of a longer candidate token get a boost. There are also whole-token containment and “all query tokens present” boosts when every query token is long enough.
 - Non-exact paths return at most `99`.
 
 Against the built package, `nameSimilarity("Dawood Ibrahim", "DAWOOD IBRAHIM KASKAR")` returns at least `95` via the containment boost when every query token is long enough to be a meaningful name part. Short single-token queries (under 4 characters) only match via exact full-string equality, so stopwords and tiny fuzzy hits do not clear the default `minScore`.

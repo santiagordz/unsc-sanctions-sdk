@@ -10,9 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Name matching no longer boosts short single-token / stopword queries (e.g. `"the"`, `"Lee"`) above the default `minScore`.
+- Bidirectional token coverage (harmonic mean + coverage-gated string similarity) stops common two-token names from matching unrelated single-token / loosely similar aliases (e.g. `"John Smith"` vs `"John"`).
 - `parseConsolidatedXml` rejects truncated or unclosed XML instead of returning a silently incomplete list.
 - `searchConsolidatedList` rejects empty, whitespace-only, and `null` `name` values with `UNSCValidationError`.
 - `nameSimilarity` / search `name` reject inputs longer than `MAX_NAME_LENGTH` (512) to avoid pathological Levenshtein cost.
+- README example output updated to the live score `95` for `"Dawood Ibrahim"`.
 
 ### Added
 

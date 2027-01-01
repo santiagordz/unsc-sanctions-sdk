@@ -177,13 +177,17 @@ export function nameSimilarity(query: string, candidate: string): number {
 
   const forward = tokenScore(qTokens, cTokens); // query tokens covered by candidate
   const backward = tokenScore(cTokens, qTokens); // candidate tokens covered by query
-  // F-measure-like blend; favour coverage of the query so partial names still match.
-  const tokenBlend = 0.75 * forward + 0.25 * backward;
+  // Harmonic mean: both directions must be strong. An asymmetric 0.75/0.25 blend let a
+  // single shared given name ("John Smith" vs alias "John") score like a full match.
+  const tokenBlend =
+    forward + backward === 0 ? 0 : (2 * forward * backward) / (forward + backward);
 
   const joined = stringSimilarity(q.replace(/ /g, ""), c.replace(/ /g, ""));
   const full = stringSimilarity(q, c);
-
-  let score = Math.max(tokenBlend, joined, full);
+  // Gate whole-string similarity by the weaker token-coverage direction so Jaro-Winkler
+  // prefix effects cannot override a missing surname / unmatched tokens.
+  const coverageGate = Math.min(forward, backward);
+  let score = Math.max(tokenBlend, Math.max(joined, full) * coverageGate);
 
   // Containment boosts only when every query token is long enough to be a meaningful name part.
   // Otherwise stopwords like "the" get boosted to ≥95 against aliases such as "The Base".
