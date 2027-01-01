@@ -32,6 +32,7 @@ QDe.132 TEHRIK-E TALIBAN PAKISTAN (TTP) 84
 - `minScore` defaults to `80` when `name` is set. Raise it to reduce weak hits. Lower it to keep near misses.
 - With `name`, matches are sorted by descending score, then by `referenceNumber`.
 - The score is the best match among the primary name, aliases, and original-script name.
+- A one-word query is never a strong hit (score ≤ 79), even when it equals a listed one-word name exactly. Prefer a full name for screening; lower `minScore` if you still want one-word hits.
 
 ## Related
 

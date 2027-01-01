@@ -15,7 +15,7 @@ Base class for all SDK errors. `.name` is `"UNSCError"`.
 Also thrown directly for:
 
 - network failures inside the client (`message` starts with `Network error while fetching`, `cause` set when available)
-- `parseConsolidatedXml` failures (empty input or missing `<CONSOLIDATED_LIST>`)
+- `parseConsolidatedXml` failures (empty input, missing `<CONSOLIDATED_LIST>`, or truncated / malformed XML)
 
 ## `UNSCValidationError`
 

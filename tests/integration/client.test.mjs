@@ -7,8 +7,8 @@ import {
   UNSCValidationError,
   UNSC_LANGUAGES,
   consolidatedXmlUrl,
-} from "../dist/index.js";
-import { fixture, mockFetch, xmlResponse, ETAG, LAST_MODIFIED } from "./helpers.mjs";
+} from "../../dist/index.js";
+import { fixture, mockFetch, xmlResponse, ETAG, LAST_MODIFIED } from "../helpers.mjs";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

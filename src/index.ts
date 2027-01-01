@@ -13,7 +13,22 @@ export {
   consolidatedXmlUrl,
 } from "./client.js";
 export { parseConsolidatedXml } from "./parser.js";
-export { searchConsolidatedList, nameSimilarity, normalizeName, normalizeIdentifier, DEFAULT_MIN_SCORE } from "./search.js";
+export {
+  searchConsolidatedList,
+  nameSimilarity,
+  normalizeName,
+  normalizeIdentifier,
+  expandParentheticalNameForms,
+  classifyParentheticalSegment,
+  DEFAULT_MIN_SCORE,
+  MAX_NAME_LENGTH,
+} from "./search.js";
+export type { ParentheticalKind } from "./search.js";
+export {
+  canonicalizeNameToken,
+  TRANSLITERATION_SYNONYM_GROUPS,
+  TRANSLITERATION_REWRITE_RULES,
+} from "./transliteration.js";
 export { UNSCError, UNSCHTTPError, UNSCValidationError } from "./errors.js";
 export type {
   UnscLanguage,

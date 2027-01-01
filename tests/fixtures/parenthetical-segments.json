@@ -1,0 +1,1541 @@
+{
+  "source": "UNSC consolidated list (English)",
+  "dateGenerated": "2027-01-01T00:00:07.124Z",
+  "individualCount": 733,
+  "entityCount": 275,
+  "uniqueSegmentCount": 124,
+  "countsByKind": {
+    "alias_or_acronym": 108,
+    "location_or_branch": 1,
+    "list_marker": 6,
+    "document_or_date": 2,
+    "country_or_place": 7
+  },
+  "notes": {
+    "doubtful": [
+      {
+        "inner": "martyrs",
+        "kind": "list_marker",
+        "reason": "English gloss of Shahids in QDe.100 alias; not a searchable name"
+      },
+      {
+        "inner": "NGO",
+        "kind": "list_marker",
+        "reason": "Organizational-form marker on CDe.008, not an alias acronym of the NGO itself (TPD is the alias)"
+      },
+      {
+        "inner": "KPE.018",
+        "kind": "list_marker",
+        "reason": "Cross-reference to another list id on KPe.021 alias"
+      },
+      {
+        "inner": "third",
+        "kind": "list_marker",
+        "reason": "Ordinal gloss of III on QDi.244 aliases"
+      },
+      {
+        "inner": "Ansar al Charia in Libya (ASL",
+        "kind": "alias_or_acronym",
+        "reason": "Broken nested parenthesis in source XML; kept as alias fragment"
+      }
+    ],
+    "addressConfirmsCountryOrBranch": [
+      "QDe.153 address city Albu Kamal / country Syrian Arab Republic matches BRANCH LOCATED… note",
+      "QDe.116 address country Comoros matches UNION OF THE COMOROS qualifier",
+      "QDe.104/105/106 addresses match PAKISTAN/KENYA/TANZANIA qualifiers"
+    ]
+  },
+  "segments": [
+    {
+      "inner": "AAB",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.144"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "ABDALLAH AZZAM BRIGADES (AAB)"
+    },
+    {
+      "inner": "AAS",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.129"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Ansar al-Shari'a (AAS)"
+    },
+    {
+      "inner": "AAS-T",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.143"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "ANSAR AL-SHARI’A IN TUNISIA (AAS-T)"
+    },
+    {
+      "inner": "Abdullah Sindhi",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDi.309"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "عبدالله السندي (Abdullah Sindhi)"
+    },
+    {
+      "inner": "Abu Bakr al-Baghdadi al-Husayni al-Quraishi; Abu Bakr al-Baghdadi",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDi.299"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "أبو بكر البغدادي الحسيني القريشي (Abu Bakr al-Baghdadi al-Husayni al-Quraishi; Abu Bakr al-Baghdadi)"
+    },
+    {
+      "inner": "AEOI",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "IRe.006"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "ATOMIC ENERGY ORGANISATION OF IRAN (AEOI)"
+    },
+    {
+      "inner": "AFC",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "CDe.010"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "ALLIANCE FLEUVE CONGO (AFC)"
+    },
+    {
+      "inner": "AIG",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "IRe.005"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "ARMAMENT INDUSTRIES GROUP (AIG)"
+    },
+    {
+      "inner": "AMIG",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "IRe.004"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "AMMUNITION AND METALLURGY INDUSTRIES GROUP (AMIG)"
+    },
+    {
+      "inner": "Ansar al Charia",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.145",
+        "QDe.146"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "أنصار الشريعة (Ansar al Charia)"
+    },
+    {
+      "inner": "Ansar al Charia in Libya (ASL",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.146"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "أنصار الشريعة بليبيا (Ansar al Charia in Libya (ASL))"
+    },
+    {
+      "inner": "AQAP",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.129"
+      ],
+      "fields": [
+        "alias",
+        "name"
+      ],
+      "trailing": true,
+      "sample": "AL-QAIDA IN THE ARABIAN PENINSULA (AQAP)"
+    },
+    {
+      "inner": "AQE",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.136"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Al-Qaida in Egypt (AQE)"
+    },
+    {
+      "inner": "AQMI",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.014"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Al Qaïda au Maghreb islamique (AQMI)"
+    },
+    {
+      "inner": "AQY",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.129"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Al-Qaida in Yemen (AQY)"
+    },
+    {
+      "inner": "ASC",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.069"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "AFGHAN SUPPORT COMMITTEE (ASC)"
+    },
+    {
+      "inner": "BAL",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "CDe.002"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "BUTEMBO AIRLINES (BAL)"
+    },
+    {
+      "inner": "BK CO.",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "IRe.002"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "ABZAR BORESH KAVEH CO. (BK CO.)"
+    },
+    {
+      "inner": "BRANCH LOCATED IN ALBU KAMAL, SYRIAN ARAB REPUBLIC",
+      "kind": "location_or_branch",
+      "refs": [
+        "QDe.153"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "HANIFA MONEY EXCHANGE OFFICE (BRANCH LOCATED IN ALBU KAMAL, SYRIAN ARAB REPUBLIC)"
+    },
+    {
+      "inner": "Butaev",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDi.290"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Lom-ali Butayev (Butaev)"
+    },
+    {
+      "inner": "CAGL",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "CDe.003"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": false,
+      "sample": "COMPAGNIE AERIENNE DES GRANDS LACS (CAGL) ; GREAT LAKES BUSINESS COMPANY (GLBC)"
+    },
+    {
+      "inner": "CMC",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "KPe.051"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "CENTRAL MILITARY COMMISSION OF THE WORKERS’ PARTY OF KOREA (CMC)"
+    },
+    {
+      "inner": "COMBAT NAME",
+      "kind": "list_marker",
+      "refs": [
+        "QDi.152"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "EL PARA (COMBAT NAME)"
+    },
+    {
+      "inner": "DCB",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "KPe.023"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "DAEDONG CREDIT BANK (DCB)"
+    },
+    {
+      "inner": "DICO",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "IRe.013"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "DOOSTAN INTERNATIONAL COMPANY (DICO)"
+    },
+    {
+      "inner": "DIO",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "IRe.011"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "DEFENCE INDUSTRIES ORGANISATION (DIO)"
+    },
+    {
+      "inner": "DTSRC",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "IRe.012"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "DEFENSE TECHNOLOGY AND SCIENCE RESEARCH CENTER (DTSRC)"
+    },
+    {
+      "inner": "ENTC",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "IRe.015"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "ESFAHAN NUCLEAR FUEL RESEARCH AND PRODUCTION CENTRE (NFRPC) AND ESFAHAN NUCLEAR TECHNOLOGY CENTRE (ENTC)"
+    },
+    {
+      "inner": "ETIM",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.088"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "EASTERN TURKISTAN ISLAMIC MOVEMENT (ETIM)"
+    },
+    {
+      "inner": "false identity related to fraudulent South African identification number 6910275240086 linked to South African passport number 434021161, both documents have been confiscated",
+      "kind": "document_or_date",
+      "refs": [
+        "QDi.057"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Abdel Ilah Sabri (false identity related to fraudulent South African identification number 6910275240086 linked to South African passport number 434021161, both documents have been"
+    },
+    {
+      "inner": "FDLR",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "CDe.005"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "FORCES DEMOCRATIQUES DE LIBERATION DU RWANDA (FDLR)"
+    },
+    {
+      "inner": "FIF",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.118"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Falah-i-Insaniat Foundation (FIF)"
+    },
+    {
+      "inner": "FRN",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "CDe.010"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Front pour la Refondation de la Nation (FRN)"
+    },
+    {
+      "inner": "FTB",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "KPe.047"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "FOREIGN TRADE BANK (FTB)"
+    },
+    {
+      "inner": "GBAE",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "KPe.007"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "GENERAL BUREAU OF ATOMIC ENERGY (GBAE)"
+    },
+    {
+      "inner": "GDAE",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "KPe.007"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "General Department of Atomic Energy (GDAE)"
+    },
+    {
+      "inner": "GLBC",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "CDe.003"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "COMPAGNIE AERIENNE DES GRANDS LACS (CAGL) ; GREAT LAKES BUSINESS COMPANY (GLBC)"
+    },
+    {
+      "inner": "GRF",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.091"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "GLOBAL RELIEF FOUNDATION (GRF)"
+    },
+    {
+      "inner": "GSPC",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.014"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Le Groupe Salafiste pour La Prédication et le Combat (GSPC)"
+    },
+    {
+      "inner": "Hajji Malik Noorzai; Hajji Malak Noorzai; Haji Malek Noorzai",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "TAi.154"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "حاجى مالك نورزى (Hajji Malik Noorzai; Hajji Malak Noorzai; Haji Malek Noorzai)"
+    },
+    {
+      "inner": "HASI",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.147"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "HILAL AHMAR SOCIETY INDONESIA (HASI)"
+    },
+    {
+      "inner": "Hong Kong",
+      "kind": "country_or_place",
+      "refs": [
+        "KPe.017"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": false,
+      "sample": "Leader (Hong Kong) International Trading Limited"
+    },
+    {
+      "inner": "HONG KONG",
+      "kind": "country_or_place",
+      "refs": [
+        "KPe.017"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": false,
+      "sample": "LEADER (HONG KONG) INTERNATIONAL"
+    },
+    {
+      "inner": "HQN",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "TAe.012"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "HAQQANI NETWORK (HQN)"
+    },
+    {
+      "inner": "IFP",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "IRe.027"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": false,
+      "sample": "INDUSTRIAL FACTORIES OF PRECISION (IFP) MACHINERY"
+    },
+    {
+      "inner": "IIB",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.099"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "ISLAMIC INTERNATIONAL BRIGADE (IIB)"
+    },
+    {
+      "inner": "ISGS",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.163"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "ISLAMIC STATE IN THE GREATER SAHARA (ISGS)"
+    },
+    {
+      "inner": "ISIL-GS",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.163"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Islamic State of Iraq and the Levant - Greater Sahara (ISIL-GS)"
+    },
+    {
+      "inner": "ISIL-K",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.161"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "ISLAMIC STATE IN IRAQ AND THE LEVANT - KHORASAN (ISIL-K)"
+    },
+    {
+      "inner": "ISIL-SEA, ISIL-South East Asia",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.169"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "Islamic State In Iraq And the Levant In South-East Asia (ISIL-SEA, ISIL-South East Asia)"
+    },
+    {
+      "inner": "ISIL-WA",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.162"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Islamic State in Iraq and the Levant – West Africa (ISIL-WA)"
+    },
+    {
+      "inner": "ISIS-GS",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.163"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Islamic State in Iraq and Syria – Greater Sahara (ISIS-GS)"
+    },
+    {
+      "inner": "ISIS-WA",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.162"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Islamic State of Iraq and Syria – West Africa (ISIS-WA)"
+    },
+    {
+      "inner": "ISISWAP",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.162"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Islamic State of Iraq and Syria West Africa Province (ISISWAP)"
+    },
+    {
+      "inner": "ISKP",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.161"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "ISLAMIC STATE KHORASAN PROVINCE (ISKP)"
+    },
+    {
+      "inner": "ISWAP",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.162"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "ISLAMIC STATE WEST AFRICA PROVINCE (ISWAP)"
+    },
+    {
+      "inner": "JAK-A",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.151"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "JUND AL-KHILAFAH IN ALGERIA (JAK-A)"
+    },
+    {
+      "inner": "JAK-T",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.167"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "JUND AL-KHILAFAH IN TUNISIA (JAK-T)"
+    },
+    {
+      "inner": "JAMBS",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.142"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Jama'atu Ansaril Muslimina fi Biladis Sudan (JAMBS)"
+    },
+    {
+      "inner": "JAMWA",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.148"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Jaysh al-Muhajirin wal-Ansar (JAMWA)"
+    },
+    {
+      "inner": "JAT",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.133"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "JEMMAH ANSHORUT TAUHID (JAT)"
+    },
+    {
+      "inner": "JNIM",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.159"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "JAMA'A NUSRAT UL-ISLAM WA AL-MUSLIMIN (JNIM)"
+    },
+    {
+      "inner": "JuA",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.152"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "JAMAAT-UL-AHRAR (JuA)"
+    },
+    {
+      "inner": "KAA",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "IRe.036"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "KHATAM AL-ANBIYA CONSTRUCTION HEADQUARTERS (KAA)"
+    },
+    {
+      "inner": "Katibat Ansar al Charia",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.146"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "كتيبة أنصار الشريعة (Katibat Ansar al Charia)"
+    },
+    {
+      "inner": "KENYA",
+      "kind": "country_or_place",
+      "refs": [
+        "QDe.105"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "AL-HARAMAYN FOUNDATION (KENYA)"
+    },
+    {
+      "inner": "KIB",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.158"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "KHATIBA IMAM AL-BUKHARI (KIB)"
+    },
+    {
+      "inner": "KKBC",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "KPe.025"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "KOREA KWANGSON BANKING CORPORATION (KKBC)"
+    },
+    {
+      "inner": "KNIC",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "KPe.048"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "KOREAN NATIONAL INSURANCE COMPANY (KNIC)"
+    },
+    {
+      "inner": "KPE.018",
+      "kind": "list_marker",
+      "refs": [
+        "KPe.021"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "SECOND ACADEMY OF NATURAL SCIENCES (KPE.018)"
+    },
+    {
+      "inner": "KTJ",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.168"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "KHATIBA JAMA`AT AL-TAWHID WAL-JIHAD (KTJ)"
+    },
+    {
+      "inner": "LFIC",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "LYe.001"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Libyan Foreign Investment Company (LFIC)"
+    },
+    {
+      "inner": "LJ",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.096"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "LASHKAR I JHANGVI (LJ)"
+    },
+    {
+      "inner": "LRM",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "CFe.002"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Lord’s Resistance Movement (LRM)"
+    },
+    {
+      "inner": "LRM/A",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "CFe.002"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Lord’s Resistance Movement/Army (LRM/A)"
+    },
+    {
+      "inner": "martyrs",
+      "kind": "list_marker",
+      "refs": [
+        "QDe.100"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Riyadus-Salikhin Reconnaissance and Sabotage battalion of Shahids (martyrs)"
+    },
+    {
+      "inner": "MIB",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.150"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Mujahidin Indonesia Barat (MIB)"
+    },
+    {
+      "inner": "MIT",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.150"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "MUJAHIDIN INDONESIAN TIMUR (MIT)"
+    },
+    {
+      "inner": "MITEC",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "IRe.044"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "MODERN INDUSTRIES TECHNIQUE COMPANY (MITEC)"
+    },
+    {
+      "inner": "MJN",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.136"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "MUHAMMAD JAMAL NETWORK (MJN)"
+    },
+    {
+      "inner": "MPAF",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "KPe.054"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "MINISTRY OF THE PEOPLE’S ARMED FORCES (MPAF)"
+    },
+    {
+      "inner": "MUJAO",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.134"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "MOUVEMENT POUR L’UNIFICATION ET LE JIHAD EN AFRIQUE DE L’OUEST (MUJAO)"
+    },
+    {
+      "inner": "NFRPC",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "IRe.015",
+        "IRe.047"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": false,
+      "sample": "ESFAHAN NUCLEAR FUEL RESEARCH AND PRODUCTION CENTRE (NFRPC) AND ESFAHAN NUCLEAR TECHNOLOGY CENTRE (ENTC)"
+    },
+    {
+      "inner": "NGO",
+      "kind": "list_marker",
+      "refs": [
+        "CDe.008"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "TOUS POUR LA PAIX ET LE DEVELOPPEMENT (NGO)"
+    },
+    {
+      "inner": "OGD",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "KPe.052"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "ORGANIZATION AND GUIDANCE DEPARTMENT (OGD)"
+    },
+    {
+      "inner": "Oman passport no.03825239, date of issue 4 May 2014, expiry 3 May 2024.",
+      "kind": "document_or_date",
+      "refs": [
+        "LYi.019"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Safia Farkash Mohammed Al-Hadad, born 1 Jan. 1953 (Oman passport no.03825239, date of issue 4 May 2014, expiry 3 May 2024.)"
+    },
+    {
+      "inner": "OMM",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "KPe.020"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "OCEAN MARITIME MANAGEMENT COMPANY, LIMITED (OMM)"
+    },
+    {
+      "inner": "original script: Абу Мухаммад",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDi.398"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Abu Muhammad (original script: Абу Мухаммад)"
+    },
+    {
+      "inner": "original script: Абу Мухаммад Аль-Кадари",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDi.398"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Abu Muhammad Al-Kadari (original script: Абу Мухаммад Аль-Кадари)"
+    },
+    {
+      "inner": "original script: Абубакар",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDi.396"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Abubakar (original script: Абубакар)"
+    },
+    {
+      "inner": "original script: Амир Хазмат",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDi.396"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Amir Khazmat (original script: Амир Хазмат)"
+    },
+    {
+      "inner": "original script: Мухамадмухтар",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDi.398"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Muhamadmuhtar (original script: Мухамадмухтар)"
+    },
+    {
+      "inner": "PAD",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "KPe.053"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "PROPAGANDA AND AGITATION DEPARTMENT (PAD)"
+    },
+    {
+      "inner": "PAKISTAN",
+      "kind": "country_or_place",
+      "refs": [
+        "QDe.104"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "AL-HARAMAIN FOUNDATION (PAKISTAN)"
+    },
+    {
+      "inner": "previously listed as",
+      "kind": "list_marker",
+      "refs": [
+        "TAi.064"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Ezatullah Haqqani (previously listed as)"
+    },
+    {
+      "inner": "RSRSBCM",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.100"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "RIYADUS-SALIKHIN RECONNAISSANCE AND SABOTAGE BATTALION OF CHECHEN MARTYRS (RSRSBCM)"
+    },
+    {
+      "inner": "SAPICO",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "IRe.061"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "SAHAND ALUMINUM PARTS INDUSTRIAL COMPANY (SAPICO)"
+    },
+    {
+      "inner": "SBIG",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "IRe.066"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "SHAHID BAGHERI INDUSTRIAL GROUP (SBIG)"
+    },
+    {
+      "inner": "SEP",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "IRe.060"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "SAFETY EQUIPMENT PROCUREMENT (SEP)"
+    },
+    {
+      "inner": "Sheikh",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "SDi.002"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": false,
+      "sample": "(Sheikh) Musa Hilal"
+    },
+    {
+      "inner": "SHIG",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "IRe.067"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "SHAHID HEMMAT INDUSTRIAL GROUP (SHIG)"
+    },
+    {
+      "inner": "SIG",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "IRe.073"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "SPECIAL INDUSTRIES GROUP (SIG)"
+    },
+    {
+      "inner": "SPIR",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.101"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "SPECIAL PURPOSE ISLAMIC REGIMENT (SPIR)"
+    },
+    {
+      "inner": "SSL",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "IRe.072"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "SOUTH SHIPPING LINE IRAN (SSL)"
+    },
+    {
+      "inner": "SSSI",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "IRe.070"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "SHAHID SAYYADE SHIRAZI INDUSTRIES (SSSI)"
+    },
+    {
+      "inner": "TANZANIA",
+      "kind": "country_or_place",
+      "refs": [
+        "QDe.106"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "AL-HARAMAYN FOUNDATION (TANZANIA)"
+    },
+    {
+      "inner": "TGG",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.160"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "TARIQ GIDAR GROUP (TGG)"
+    },
+    {
+      "inner": "third",
+      "kind": "list_marker",
+      "refs": [
+        "QDi.244"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Hilarion Santos, III (third)"
+    },
+    {
+      "inner": "TTP",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.132"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "TEHRIK-E TALIBAN PAKISTAN (TTP)"
+    },
+    {
+      "inner": "UCI",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "CDe.009"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": false,
+      "sample": "UGANDA COMMERCIAL IMPEX (UCI) LTD"
+    },
+    {
+      "inner": "UNION OF THE COMOROS",
+      "kind": "country_or_place",
+      "refs": [
+        "QDe.116"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "AL-HARAMAIN FOUNDATION (UNION OF THE COMOROS)"
+    },
+    {
+      "inner": "UTN",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDe.068"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "UMMAH TAMEER E-NAU (UTN)"
+    },
+    {
+      "inner": "YMI",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "IRe.078"
+      ],
+      "fields": [
+        "name"
+      ],
+      "trailing": true,
+      "sample": "YAZD METALLURGY INDUSTRIES (YMI)"
+    },
+    {
+      "inner": "أقرين صالح أقرين",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "LYi.004"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Akrin Saleh Akrin (أقرين صالح أقرين)"
+    },
+    {
+      "inner": "إبراهيم حسن طالع عسيري",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDi.291"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Ibrahim Hassan Tali Asiri (إبراهيم حسن طالع عسيري)"
+    },
+    {
+      "inner": "ابو مهاجر",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDi.280"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Abou Mouhadjir (ابو مهاجر)"
+    },
+    {
+      "inner": "اختر محمد ولد نور محمد ",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "TAi.034"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Akhter Mohmad son of Noor Mohmad (اختر محمد ولد نور محمد ),"
+    },
+    {
+      "inner": "الحراشي",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDi.279"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "El Harrachi (الحراشي)"
+    },
+    {
+      "inner": "جعفر ابو محمد",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDi.280"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Djaafar Abou Mohamed (جعفر ابو محمد)"
+    },
+    {
+      "inner": "حاجی گلاب گل ولد حاجی حضرت گل ",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "TAi.034"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Haji Gulab Gul (حاجی گلاب گل ولد حاجی حضرت گل )"
+    },
+    {
+      "inner": "عبد الحق ولد محمد انور خان",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "TAi.051"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Abdul Haq son of M. Anwar Khan (عبد الحق ولد محمد انور خان)"
+    },
+    {
+      "inner": "عبد العالي ابو ذر",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "QDi.279"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Abdelali Abou Dher (عبد العالي ابو ذر)"
+    },
+    {
+      "inner": "金铁三",
+      "kind": "alias_or_acronym",
+      "refs": [
+        "KPi.035"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": true,
+      "sample": "Jin Tiesan (金铁三)"
+    },
+    {
+      "inner": "香港",
+      "kind": "country_or_place",
+      "refs": [
+        "KPe.059"
+      ],
+      "fields": [
+        "alias"
+      ],
+      "trailing": false,
+      "sample": "華信船務(香港)有限公司"
+    }
+  ]
+}

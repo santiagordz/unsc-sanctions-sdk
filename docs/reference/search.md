@@ -10,6 +10,14 @@ const DEFAULT_MIN_SCORE: 80
 
 Default minimum similarity when a search includes `name`.
 
+## `MAX_NAME_LENGTH`
+
+```ts
+const MAX_NAME_LENGTH: 512
+```
+
+Maximum accepted character length for `nameSimilarity` inputs and for `name` in search params. Longer values throw `UNSCValidationError`.
+
 ## `normalizeName`
 
 ```ts
@@ -61,9 +69,12 @@ Similarity score from 0 to 100. Both inputs are normalized internally.
 
 - Empty normalized either side returns `0`.
 - Exact normalized equality returns `100`.
-- Otherwise blends token similarity, joined-string similarity, and full-string similarity, with prefix, containment, and all-tokens-present boosts. Non-exact results return at most `99`.
+- Inputs longer than `MAX_NAME_LENGTH` throw `UNSCValidationError`.
+- Short single-content-token queries (normalized length under 4) score `0` against longer names.
+- Any single-content-token query scores at most `79`, including exact equality with a one-word listed name/alias (product rule: use a full name for a strong hit).
+- Otherwise aligns tokens 1:1 and scores `quality × harmonicMean(queryCoverage, candidateCoverage)` over strong pairwise matches. A containment boost applies when every query token has a strong exclusive alignment. Non-exact results return at most `99`.
 
-**Example:** `nameSimilarity("Dawood Ibrahim", "DAWOOD IBRAHIM KASKAR")` returns `99`.
+**Example:** `nameSimilarity("Dawood Ibrahim", "DAWOOD IBRAHIM KASKAR")` returns at least `95`.
 
 ## `searchConsolidatedList`
 
@@ -113,4 +124,4 @@ Empty strings for string filters are treated as omitted.
 
 ### Throws
 
-`UNSCValidationError` when `params` is not an object or any field fails validation (invalid `type`, non-string fields, bad dates, bad `minScore` / `limit`, conflicting committee fields, or a `documentNumber` with no alphanumeric characters).
+`UNSCValidationError` when `params` is not an object or any field fails validation (invalid `type`, empty/whitespace/`null` `name`, `name` longer than `MAX_NAME_LENGTH`, non-string fields, bad dates, bad `minScore` / `limit`, conflicting committee fields, or a `documentNumber` with no alphanumeric characters).

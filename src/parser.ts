@@ -212,18 +212,53 @@ function parseEntity($: CheerioAPI, node: Element): UnscEntity {
 }
 
 /**
+ * Cheerio's XML mode auto-closes unclosed tags, which would turn truncated
+ * feeds into silently incomplete lists. Reject documents that are not
+ * well-formed (balanced tags) before parsing.
+ */
+function assertWellFormedXml(xml: string): void {
+  const stripped = xml.replace(/<!--[\s\S]*?-->/g, "").replace(/<\?[\s\S]*?\?>/g, "");
+  const stack: string[] = [];
+  const tagRe = /<(\/)?([A-Za-z_][\w:.-]*)\b[^>]*?(\/)?\s*>/g;
+  let match: RegExpExecArray | null;
+  while ((match = tagRe.exec(stripped)) !== null) {
+    const closing = match[1];
+    const name = match[2];
+    const selfClosing = match[3];
+    if (selfClosing) continue;
+    if (closing) {
+      const expected = stack.pop();
+      if (expected !== name) {
+        throw new UNSCError(
+          `Cannot parse Consolidated List: malformed XML (unexpected </${name}>).`
+        );
+      }
+      continue;
+    }
+    stack.push(name);
+  }
+  if (stack.length > 0) {
+    throw new UNSCError(
+      "Cannot parse Consolidated List: truncated or malformed XML (unclosed elements)."
+    );
+  }
+}
+
+/**
  * Parses the official UNSC Consolidated List XML into typed objects.
  *
  * Pure function: no network access. Empty placeholder elements (empty aliases,
  * addresses, places of birth, documents and dates of birth) are omitted, and
  * whitespace used to wrap long XML text is collapsed.
  *
- * @throws {UNSCError} if the input is not a `<CONSOLIDATED_LIST>` document.
+ * @throws {UNSCError} if the input is not a `<CONSOLIDATED_LIST>` document,
+ *   or if the XML is truncated / not well-formed.
  */
 export function parseConsolidatedXml(xml: string): UnscConsolidatedList {
   if (typeof xml !== "string" || !xml.trim()) {
     throw new UNSCError("Cannot parse Consolidated List: empty XML input.");
   }
+  assertWellFormedXml(xml);
   const $ = cheerio.load(xml, { xmlMode: true });
   const root = $("CONSOLIDATED_LIST").first();
   if (root.length === 0) {

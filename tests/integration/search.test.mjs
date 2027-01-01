@@ -3,21 +3,13 @@ import assert from "node:assert/strict";
 import {
   parseConsolidatedXml,
   searchConsolidatedList,
-  nameSimilarity,
-  normalizeName,
   UNSCValidationError,
   DEFAULT_MIN_SCORE,
-} from "../dist/index.js";
-import { fixture } from "./helpers.mjs";
+} from "../../dist/index.js";
+import { fixture } from "../helpers.mjs";
 
 const list = parseConsolidatedXml(fixture("consolidated_sample.xml"));
 const refs = (res) => res.matches.map((m) => m.referenceNumber);
-
-test("normalizes case, diacritics and punctuation", () => {
-  assert.equal(normalizeName("Forces Démocratiques  Alliées-Armée!"), "forces democratiques alliees armee");
-  assert.equal(normalizeName("  SADDAM   HUSSEIN "), "saddam hussein");
-  assert.equal(nameSimilarity("bosco taganda", "BOSCO TAGANDA"), 100);
-});
 
 test("exact name match scores 100 and is ranked first", () => {
   const res = searchConsolidatedList(list, { name: "Dawood Ibrahim Kaskar" });
@@ -54,9 +46,10 @@ test("matches aliases and reports matchedOn: alias", () => {
 });
 
 test("matches names in the original script", () => {
-  const res = searchConsolidatedList(list, { name: "القاعدة" });
+  // One-word original-script queries are capped at 79 (product rule).
+  const res = searchConsolidatedList(list, { name: "القاعدة", minScore: 70 });
   assert.equal(res.matches[0].referenceNumber, "QDe.004");
-  assert.equal(res.matches[0].score, 100);
+  assert.equal(res.matches[0].score, 79);
   assert.equal(res.matches[0].matchedOn, "originalScript");
 
   const ind = searchConsolidatedList(list, { name: "محمد لكحل" });
@@ -109,7 +102,8 @@ test("filter-only searches without a name return score: null", () => {
 test("filters by type (case-insensitive)", () => {
   const res = searchConsolidatedList(list, { name: "Al-Qaida", type: "individual", minScore: 50 });
   assert.ok(res.matches.every((m) => m.type === "Individual"));
-  const ents = searchConsolidatedList(list, { name: "Al-Qaida", type: "ENTITY" });
+  // "Al-Qaida" normalizes to one content token (al + qaida) and caps at 79.
+  const ents = searchConsolidatedList(list, { name: "Al-Qaida", type: "ENTITY", minScore: 70 });
   assert.equal(ents.matches[0].referenceNumber, "QDe.004");
   assert.ok(ents.matches.every((m) => m.type === "Entity"));
 });
@@ -158,9 +152,13 @@ test("filters by listedAfter / listedBefore (inclusive) and handles offset listi
 });
 
 test("combines name search with filters", () => {
-  const res = searchConsolidatedList(list, { name: "Bosco", committee: "DRC", type: "Individual" });
+  const res = searchConsolidatedList(list, {
+    name: "Bosco Ntaganda",
+    committee: "DRC",
+    type: "Individual",
+  });
   assert.deepEqual(refs(res), ["CDi.030"]);
-  const none = searchConsolidatedList(list, { name: "Bosco", committee: "Al-Qaida" });
+  const none = searchConsolidatedList(list, { name: "Bosco Ntaganda", committee: "Al-Qaida" });
   assert.equal(none.count, 0);
 });
 
