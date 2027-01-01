@@ -38,13 +38,16 @@ for (const m of result.matches) {
 Output from a live run against the official feed (`dateGenerated` `2027-01-01T00:00:07.124Z`):
 
 ```text
-95 QDi.135 DAWOOD IBRAHIM KASKAR Individual Al-Qaida
+98 QDi.135 DAWOOD IBRAHIM KASKAR Individual Al-Qaida
 ```
+
+(`98` is the best alias hit for this query — currently `Dawood Ebrahim`. The primary `DAWOOD IBRAHIM KASKAR` still scores at least `95`.)
 
 ## Essential concepts and limits
 
 - The client downloads `https://scsanctions.un.org/resources/xml/{lang}/consolidated.xml` for languages `en`, `ar`, `ch`, `fr`, `ru`, and `sp`. Chinese is `ch`. Spanish is `sp`.
 - `search()` scores names from 0 to 100 when you pass `name` (default `minScore` is 80). Filter-only searches return `score: null`.
+- **Product rule:** a one-word query is not a strong hit. Non-exact single-token scores stay below 80; use a full name for a strong match. Exact normalized equality still scores 100.
 - Results come from the published XML. They are not a substitute for official compliance screening or legal advice. Verify against the [official Consolidated List](https://main.un.org/securitycouncil/en/content/un-sc-consolidated-list).
 - List size and contents change when the UN updates the feed. Use `getMetadata()` for the current counts.
 

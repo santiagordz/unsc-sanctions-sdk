@@ -12,7 +12,11 @@ test("concurrent cold-cache calls share a single in-flight download", async () =
     return xmlResponse(xml);
   };
   const client = new UNSCSanctionsClient({ fetch: fetchImpl });
-  const [a, b, c] = await Promise.all([client.getList(), client.getMetadata(), client.search({ name: "Dawood" })]);
+  const [a, b, c] = await Promise.all([
+    client.getList(),
+    client.getMetadata(),
+    client.search({ name: "Dawood Ibrahim" }),
+  ]);
   assert.equal(starts, 1);
   assert.equal(a.individuals.length, 6);
   assert.equal(b.individualCount, 6);

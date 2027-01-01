@@ -21,11 +21,14 @@ export declare function normalizeIdentifier(input: string): string;
  * Computes a similarity score, 0–100, between a query name and a candidate name.
  * Both inputs are normalized internally. Exact matches score 100.
  *
- * Scoring is coverage-first: tokens are aligned 1:1, only strong pairwise matches
- * count, and the score is limited by the fraction of each side that was covered.
- * A full query whose every token aligns strongly still gets a containment boost
- * (partial listed names / aliases), but a single shared given name cannot clear
- * the default minScore against a longer unrelated query.
+ * Design:
+ * - Align tokens 1:1; only strong pairs count (exact, 1-edit typo, or phonetic fold).
+ * - Score = quality × harmonicMean(queryCoverage, candidateCoverage) over content tokens.
+ * - Particles (bin/al/…) are optional and do not dilute coverage.
+ * - Single-token queries never clear the default minScore unless exact (product rule:
+ *   screen with a full name for a strong hit).
+ * - Containment boost (≥95) requires full query content coverage and candidate content
+ *   coverage ≥ 50% (keeps first+last of long names; blocks 2 tokens inside a 5-token name).
  */
 export declare function nameSimilarity(query: string, candidate: string): number;
 /**

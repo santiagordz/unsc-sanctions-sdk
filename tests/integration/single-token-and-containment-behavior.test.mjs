@@ -1,7 +1,8 @@
 /**
- * Verified screening behavior after the token-coverage redesign.
- * These cases are product decisions for a sanctions screener, not asserts that
- * the scores are desirable: they lock what the current matcher actually does.
+ * Product behavior for the sanctions screener after Round 4:
+ * - Single-token queries never clear default minScore unless exact (full-name rule).
+ * - Two shared tokens inside a longer listed name are not enough for a strong hit.
+ * - Transliteration recall (Osama/Usama) and exact acronyms still work.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -18,20 +19,29 @@ test("single-token queries shorter than 4 characters do not match longer listed 
   }
 });
 
-test("a single given-name token contained in a longer listed name scores at least 95", () => {
+test("a single given-name token contained in a longer listed name stays below default minScore", () => {
   const res = searchConsolidatedList(list, { name: "Dawood" });
-  const hit = res.matches.find((m) => m.referenceNumber === "QDi.135");
-  assert.ok(hit, "expected Dawood to match QDi.135");
-  assert.ok(hit.score >= 95, `Dawood score=${hit.score}`);
-  assert.equal(nameSimilarity("Dawood", "DAWOOD IBRAHIM KASKAR"), 95);
+  assert.equal(res.total, 0, `Dawood should not clear minScore; got ${JSON.stringify(res.matches[0])}`);
+  const score = nameSimilarity("Dawood", "DAWOOD IBRAHIM KASKAR");
+  assert.ok(score < 80, `Dawood score=${score}`);
 });
 
-test("a two-token query scores at least 95 when both tokens appear in a longer listed name", () => {
-  // Fixture alias "Daud Hasan Shaikh Ibrahim Kaskar" contains Ibrahim and Hasan≈Hassan.
+test("two content tokens inside a longer listed name stay below default minScore", () => {
+  // Fixture alias contains Ibrahim and Hasan≈Hassan, but those are not first+last
+  // and cover less than 2/3 of the candidate — not a strong hit.
   const res = searchConsolidatedList(list, { name: "Ibrahim Hassan" });
-  const hit = res.matches.find((m) => m.referenceNumber === "QDi.135");
-  assert.ok(hit, "expected Ibrahim Hassan to match QDi.135 via contained tokens");
-  assert.ok(hit.score >= 95, `Ibrahim Hassan score=${hit.score} matched=${hit.matchedName}`);
+  assert.equal(
+    res.total,
+    0,
+    `Ibrahim Hassan should not clear minScore; got ${JSON.stringify(res.matches[0])}`
+  );
+  assert.ok(nameSimilarity("Ibrahim Hassan", "Dawood Hasan Ibrahim Kaskar") < 80);
+  assert.ok(nameSimilarity("Ibrahim Hassan", "SAB'AWI IBRAHIM HASSAN AL-TIKRITI") < 80);
+});
+
+test("first+last of a longer listed name still clears default minScore", () => {
+  assert.ok(nameSimilarity("Dawood Kaskar", "DAWOOD IBRAHIM KASKAR") >= 95);
+  assert.ok(nameSimilarity("Sabawi Tikriti", "SAB'AWI IBRAHIM HASSAN AL-TIKRITI") >= 95);
 });
 
 test("listed Usama spelling still recalls Al-Qaida at default minScore", () => {

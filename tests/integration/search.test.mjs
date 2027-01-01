@@ -150,9 +150,13 @@ test("filters by listedAfter / listedBefore (inclusive) and handles offset listi
 });
 
 test("combines name search with filters", () => {
-  const res = searchConsolidatedList(list, { name: "Bosco", committee: "DRC", type: "Individual" });
+  const res = searchConsolidatedList(list, {
+    name: "Bosco Ntaganda",
+    committee: "DRC",
+    type: "Individual",
+  });
   assert.deepEqual(refs(res), ["CDi.030"]);
-  const none = searchConsolidatedList(list, { name: "Bosco", committee: "Al-Qaida" });
+  const none = searchConsolidatedList(list, { name: "Bosco Ntaganda", committee: "Al-Qaida" });
   assert.equal(none.count, 0);
 });
 

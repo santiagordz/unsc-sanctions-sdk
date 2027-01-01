@@ -12,10 +12,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Name matching no longer boosts short single-token / stopword queries (e.g. `"the"`, `"Lee"`) above the default `minScore`.
 - Bidirectional token coverage (harmonic mean + coverage-gated string similarity) stops common two-token names from matching unrelated single-token / loosely similar aliases (e.g. `"John Smith"` vs `"John"`).
 - Redesigned `nameSimilarity` around exclusive 1:1 token alignment and strong-match coverage fractions (blocks `"John Johnson"`≈`"John"`, `"Kwame"`≈`"Kamel"`, etc. at default `minScore` while keeping listed-name recall).
+- Restored transliteration recall (`Osama`/`Usama`, `Mohammed`/`Muhammad`) via a phonetic consonant-skeleton strong match, without reopening prefix false positives (`Ming`/`MINING`, `John`/`JOHNSON`).
+- Containment boost now also requires candidate coverage (first+last or ≥ 2/3 content tokens), so shared middle tokens like `"Ibrahim Hassan"` inside a longer listed name stay below default `minScore`.
+- Apostrophes inside names no longer split tokens (`SAB'AWI` → `sabawi`).
 - `parseConsolidatedXml` rejects truncated or unclosed XML instead of returning a silently incomplete list.
 - `searchConsolidatedList` rejects empty, whitespace-only, and `null` `name` values with `UNSCValidationError`.
 - `nameSimilarity` / search `name` reject inputs longer than `MAX_NAME_LENGTH` (512) to avoid pathological Levenshtein cost.
-- README example output updated to the live score `95` for `"Dawood Ibrahim"`.
+
+### Changed
+
+- **Product rule:** a one-word query is not a strong hit. Non-exact single-token scores cap below 80; use a full name for a strong match. Exact normalized equality still scores 100.
+- README example output uses the live score for `"Dawood Ibrahim"` after the current matcher.
 
 ### Added
 

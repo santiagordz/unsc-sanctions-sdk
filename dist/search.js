@@ -30,6 +30,8 @@ export function normalizeName(input) {
         .replace(/[\u0300-\u036f\u064b-\u065f\u0670\u06d6-\u06ed]/g, "")
         .replace(/[\u0640]/g, "") // Arabic tatweel
         .toLowerCase()
+        // Keep letters joined across apostrophes (SAB'AWI → sabawi), then space other punctuation.
+        .replace(/['\u2019\u02bc]/g, "")
         .replace(/[^\p{L}\p{N}]+/gu, " ")
         .trim()
         .replace(/\s+/g, " ");
@@ -107,8 +109,35 @@ function jaroWinkler(a, b) {
 }
 /** Minimum pairwise token similarity to count as a "strong" aligned match. */
 const STRONG_TOKEN_SIM = 0.9;
-/** Reject fuzzy pairs whose lengths differ too much (e.g. taiba/tayyiba is ok; johnson/john is not). */
+/** Hard floor on token length ratio for any fuzzy / phonetic pair. */
 const MIN_TOKEN_LEN_RATIO = 0.65;
+/** Phonetic pairs also need lengths this close (blocks ming/mining). */
+const MIN_PHONETIC_LEN_RATIO = 0.7;
+/**
+ * Name particles that may appear in Arabic / Romance names. They can match each
+ * other but do not dilute content-token coverage when left unmatched on one side.
+ */
+const NAME_PARTICLES = new Set([
+    "bin",
+    "bint",
+    "ibn",
+    "al",
+    "el",
+    "ul",
+    "ud",
+    "abd",
+    "abu",
+    "umm",
+    "ben",
+    "von",
+    "van",
+    "de",
+    "da",
+    "di",
+    "del",
+    "la",
+    "le",
+]);
 /** Similarity of two normalized strings, 0–1 (max of Jaro-Winkler and Levenshtein ratio). */
 function stringSimilarity(a, b) {
     if (a === b)
@@ -120,25 +149,61 @@ function stringSimilarity(a, b) {
     return Math.max(jaroWinkler(a, b), lev);
 }
 /**
+ * Consonant-skeleton key for Arabic/Latin transliteration pairs
+ * (mohammed≈muhammad, osama≈usama, taiba≈tayyiba) without a case blacklist.
+ */
+function nameTokenKey(token) {
+    const s = token
+        .toLowerCase()
+        .replace(/kh/g, "x")
+        .replace(/gh/g, "g")
+        .replace(/ph/g, "f")
+        .replace(/sh/g, "s")
+        .replace(/ch/g, "c")
+        .replace(/qu/g, "k")
+        .replace(/yy/g, "y")
+        .replace(/y/g, "i");
+    let out = "";
+    for (let i = 0; i < s.length; i++) {
+        const ch = s[i];
+        if ("aeiou".includes(ch)) {
+            if (i === 0)
+                out += "a";
+            continue;
+        }
+        if (ch !== out[out.length - 1])
+            out += ch;
+    }
+    return out;
+}
+function isParticle(token) {
+    return NAME_PARTICLES.has(token);
+}
+/**
  * Pairwise token similarity for 1:1 alignment.
- * - Exact match → 1
- * - Short tokens (< 4) → exact only
- * - Shorter query token that is a prefix of a longer candidate token → 0.9 (e.g. "moham"/"mohammed")
- * - Longer token that merely starts with a shorter one → 0 (blocks "johnson"≈"john")
- * - Otherwise fuzzy only when lengths are comparable
+ * Strong matches come from exact equality, tight 1-edit typos, or phonetic
+ * transliteration with comparable lengths. Open-ended prefix matching is not
+ * used (it caused Ming→MINING / John→JOHNSON false positives).
  */
 function tokenPairSimilarity(a, b) {
     if (a === b)
         return 1;
     if (Math.min(a.length, b.length) < MIN_FUZZY_TOKEN_LEN)
         return 0;
-    if (b.length > a.length && b.startsWith(a))
-        return 0.9;
-    if (a.length > b.length && a.startsWith(b))
+    const maxLen = Math.max(a.length, b.length);
+    const ratio = Math.min(a.length, b.length) / maxLen;
+    if (ratio < MIN_TOKEN_LEN_RATIO)
         return 0;
-    if (Math.min(a.length, b.length) / Math.max(a.length, b.length) < MIN_TOKEN_LEN_RATIO)
-        return 0;
-    return stringSimilarity(a, b);
+    if (nameTokenKey(a) === nameTokenKey(b) && ratio >= MIN_PHONETIC_LEN_RATIO) {
+        return 0.92;
+    }
+    const dist = levenshtein(a, b);
+    const sim = stringSimilarity(a, b);
+    // Tight character typos only (dawod/dawood, laden/ladin). Two-edit JW pairs like
+    // martinez/marine stay below the strong floor.
+    if (sim >= STRONG_TOKEN_SIM && dist <= 1 && ratio >= 0.7)
+        return Math.max(sim, STRONG_TOKEN_SIM);
+    return 0;
 }
 /** Greedy exclusive 1:1 alignment of query tokens to candidate tokens by descending similarity. */
 function alignTokens(queryTokens, candidateTokens) {
@@ -169,11 +234,14 @@ function alignTokens(queryTokens, candidateTokens) {
  * Computes a similarity score, 0–100, between a query name and a candidate name.
  * Both inputs are normalized internally. Exact matches score 100.
  *
- * Scoring is coverage-first: tokens are aligned 1:1, only strong pairwise matches
- * count, and the score is limited by the fraction of each side that was covered.
- * A full query whose every token aligns strongly still gets a containment boost
- * (partial listed names / aliases), but a single shared given name cannot clear
- * the default minScore against a longer unrelated query.
+ * Design:
+ * - Align tokens 1:1; only strong pairs count (exact, 1-edit typo, or phonetic fold).
+ * - Score = quality × harmonicMean(queryCoverage, candidateCoverage) over content tokens.
+ * - Particles (bin/al/…) are optional and do not dilute coverage.
+ * - Single-token queries never clear the default minScore unless exact (product rule:
+ *   screen with a full name for a strong hit).
+ * - Containment boost (≥95) requires full query content coverage and candidate content
+ *   coverage ≥ 50% (keeps first+last of long names; blocks 2 tokens inside a 5-token name).
  */
 export function nameSimilarity(query, candidate) {
     if (typeof query !== "string" || typeof candidate !== "string") {
@@ -206,17 +274,39 @@ export function nameSimilarity(query, candidate) {
         strongSum += pair.similarity;
         strongCount++;
     }
-    const queryCoverage = queryStrong.filter(Boolean).length / qTokens.length;
-    const candidateCoverage = candidateStrong.filter(Boolean).length / cTokens.length;
+    const queryContentIdx = qTokens
+        .map((t, i) => ({ t, i }))
+        .filter(({ t }) => !isParticle(t))
+        .map(({ i }) => i);
+    const candContentIdx = cTokens
+        .map((t, i) => ({ t, i }))
+        .filter(({ t }) => !isParticle(t))
+        .map(({ i }) => i);
+    // Fall back to all tokens if everything was a particle (unusual).
+    const qIdx = queryContentIdx.length > 0 ? queryContentIdx : qTokens.map((_, i) => i);
+    const cIdx = candContentIdx.length > 0 ? candContentIdx : cTokens.map((_, i) => i);
+    const queryCoverage = qIdx.filter((i) => queryStrong[i]).length / qIdx.length;
+    const candidateCoverage = cIdx.filter((i) => candidateStrong[i]).length / cIdx.length;
     const quality = strongCount === 0 ? 0 : strongSum / strongCount;
     const coverage = queryCoverage + candidateCoverage === 0
         ? 0
         : (2 * queryCoverage * candidateCoverage) / (queryCoverage + candidateCoverage);
     let score = quality * coverage;
-    // Every query token has a strong exclusive match: treat as a high-confidence partial
-    // or full hit (e.g. "Dawood Ibrahim" vs "Dawood Ibrahim Kaskar", typos, reordered tokens).
-    if (queryCoverage === 1 && qTokens.some((t) => t.length >= MIN_FUZZY_TOKEN_LEN)) {
-        score = Math.max(score, qTokens.length === cTokens.length && candidateCoverage === 1 ? 0.98 : 0.95);
+    // Product rule: a one-word query is not a strong hit unless exact (already returned 100).
+    if (qTokens.length === 1) {
+        return Math.min(79, Math.round(score * 100));
+    }
+    // Multi-token containment boost. Full query content coverage alone is not enough
+    // (Ibrahim Hassan inside a longer listed name). Require either strong candidate
+    // coverage (≥ 2/3, e.g. first+last of a 3-token name) or that the candidate's
+    // first and last content tokens are both explained (first+last of longer names).
+    if (queryCoverage === 1 && qIdx.some((i) => qTokens[i].length >= MIN_FUZZY_TOKEN_LEN)) {
+        const first = cIdx[0];
+        const last = cIdx[cIdx.length - 1];
+        const endpointsMatched = candidateStrong[first] && candidateStrong[last];
+        if (candidateCoverage >= 2 / 3 || endpointsMatched) {
+            score = Math.max(score, qIdx.length === cIdx.length && candidateCoverage === 1 ? 0.98 : 0.95);
+        }
     }
     return Math.min(99, Math.round(score * 100));
 }
