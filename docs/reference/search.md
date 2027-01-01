@@ -71,7 +71,7 @@ Similarity score from 0 to 100. Both inputs are normalized internally.
 - Exact normalized equality returns `100`.
 - Inputs longer than `MAX_NAME_LENGTH` throw `UNSCValidationError`.
 - Short single-token queries (normalized length under 4) only match via exact equality; otherwise they score `0`.
-- Otherwise uses the harmonic mean of bidirectional token coverage, with whole-string similarity gated by the weaker coverage direction. Fuzzy matching and containment / all-tokens-present boosts require tokens of length ≥ 4. Non-exact results return at most `99`.
+- Otherwise aligns tokens 1:1 and scores `quality × harmonicMean(queryCoverage, candidateCoverage)` over strong pairwise matches. A containment boost applies when every query token has a strong exclusive alignment. Non-exact results return at most `99`.
 
 **Example:** `nameSimilarity("Dawood Ibrahim", "DAWOOD IBRAHIM KASKAR")` returns `95`.
 

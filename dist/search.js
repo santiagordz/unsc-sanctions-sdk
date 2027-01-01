@@ -105,6 +105,10 @@ function jaroWinkler(a, b) {
     }
     return j + prefix * 0.1 * (1 - j);
 }
+/** Minimum pairwise token similarity to count as a "strong" aligned match. */
+const STRONG_TOKEN_SIM = 0.9;
+/** Reject fuzzy pairs whose lengths differ too much (e.g. taiba/tayyiba is ok; johnson/john is not). */
+const MIN_TOKEN_LEN_RATIO = 0.65;
 /** Similarity of two normalized strings, 0–1 (max of Jaro-Winkler and Levenshtein ratio). */
 function stringSimilarity(a, b) {
     if (a === b)
@@ -115,34 +119,61 @@ function stringSimilarity(a, b) {
     const lev = 1 - levenshtein(a, b) / Math.max(a.length, b.length);
     return Math.max(jaroWinkler(a, b), lev);
 }
-/** Best similarity of a query token against candidate tokens (also allowing prefix matches). */
-function bestTokenSimilarity(q, candidates) {
-    let best = 0;
-    for (const c of candidates) {
-        // Short tokens only match exactly; fuzzy matching them against longer tokens creates FPs.
-        let s = q.length < MIN_FUZZY_TOKEN_LEN ? (q === c ? 1 : 0) : stringSimilarity(q, c);
-        // A query token that is a prefix of a longer candidate token (e.g. "moham" / "mohammed").
-        if (q.length >= MIN_FUZZY_TOKEN_LEN && c.length > q.length && c.startsWith(q)) {
-            s = Math.max(s, 0.9);
-        }
-        if (s > best)
-            best = s;
-        if (best === 1)
-            break;
-    }
-    return best;
+/**
+ * Pairwise token similarity for 1:1 alignment.
+ * - Exact match → 1
+ * - Short tokens (< 4) → exact only
+ * - Shorter query token that is a prefix of a longer candidate token → 0.9 (e.g. "moham"/"mohammed")
+ * - Longer token that merely starts with a shorter one → 0 (blocks "johnson"≈"john")
+ * - Otherwise fuzzy only when lengths are comparable
+ */
+function tokenPairSimilarity(a, b) {
+    if (a === b)
+        return 1;
+    if (Math.min(a.length, b.length) < MIN_FUZZY_TOKEN_LEN)
+        return 0;
+    if (b.length > a.length && b.startsWith(a))
+        return 0.9;
+    if (a.length > b.length && a.startsWith(b))
+        return 0;
+    if (Math.min(a.length, b.length) / Math.max(a.length, b.length) < MIN_TOKEN_LEN_RATIO)
+        return 0;
+    return stringSimilarity(a, b);
 }
-function tokenScore(qTokens, cTokens) {
-    let sum = 0;
-    for (const q of qTokens)
-        sum += bestTokenSimilarity(q, cTokens);
-    return sum / qTokens.length;
+/** Greedy exclusive 1:1 alignment of query tokens to candidate tokens by descending similarity. */
+function alignTokens(queryTokens, candidateTokens) {
+    const pairs = [];
+    for (let i = 0; i < queryTokens.length; i++) {
+        for (let j = 0; j < candidateTokens.length; j++) {
+            const similarity = tokenPairSimilarity(queryTokens[i], candidateTokens[j]);
+            if (similarity > 0)
+                pairs.push({ queryIndex: i, candidateIndex: j, similarity });
+        }
+    }
+    pairs.sort((a, b) => b.similarity - a.similarity ||
+        a.queryIndex - b.queryIndex ||
+        a.candidateIndex - b.candidateIndex);
+    const queryUsed = new Array(queryTokens.length).fill(false);
+    const candidateUsed = new Array(candidateTokens.length).fill(false);
+    const chosen = [];
+    for (const pair of pairs) {
+        if (queryUsed[pair.queryIndex] || candidateUsed[pair.candidateIndex])
+            continue;
+        queryUsed[pair.queryIndex] = true;
+        candidateUsed[pair.candidateIndex] = true;
+        chosen.push(pair);
+    }
+    return chosen;
 }
 /**
  * Computes a similarity score, 0–100, between a query name and a candidate name.
- * Both inputs are normalized internally. Exact matches score 100; a query whose
- * tokens all appear in the candidate (e.g. "Dawood Ibrahim" vs
- * "Dawood Ibrahim Kaskar") scores at least 95; typos are tolerated.
+ * Both inputs are normalized internally. Exact matches score 100.
+ *
+ * Scoring is coverage-first: tokens are aligned 1:1, only strong pairwise matches
+ * count, and the score is limited by the fraction of each side that was covered.
+ * A full query whose every token aligns strongly still gets a containment boost
+ * (partial listed names / aliases), but a single shared given name cannot clear
+ * the default minScore against a longer unrelated query.
  */
 export function nameSimilarity(query, candidate) {
     if (typeof query !== "string" || typeof candidate !== "string") {
@@ -162,30 +193,30 @@ export function nameSimilarity(query, candidate) {
     // that token appears inside a longer listed name; only exact full-string equality (above) matches.
     if (qTokens.length === 1 && q.length < MIN_FUZZY_TOKEN_LEN)
         return 0;
-    const forward = tokenScore(qTokens, cTokens); // query tokens covered by candidate
-    const backward = tokenScore(cTokens, qTokens); // candidate tokens covered by query
-    // Harmonic mean: both directions must be strong. An asymmetric 0.75/0.25 blend let a
-    // single shared given name ("John Smith" vs alias "John") score like a full match.
-    const tokenBlend = forward + backward === 0 ? 0 : (2 * forward * backward) / (forward + backward);
-    const joined = stringSimilarity(q.replace(/ /g, ""), c.replace(/ /g, ""));
-    const full = stringSimilarity(q, c);
-    // Gate whole-string similarity by the weaker token-coverage direction so Jaro-Winkler
-    // prefix effects cannot override a missing surname / unmatched tokens.
-    const coverageGate = Math.min(forward, backward);
-    let score = Math.max(tokenBlend, Math.max(joined, full) * coverageGate);
-    // Containment boosts only when every query token is long enough to be a meaningful name part.
-    // Otherwise stopwords like "the" get boosted to ≥95 against aliases such as "The Base".
-    const boostEligible = qTokens.every((t) => t.length >= MIN_FUZZY_TOKEN_LEN);
-    // Query fully contained in candidate as a whole-token sequence, e.g. "dawood ibrahim" in "dawood ibrahim kaskar".
-    if (boostEligible && (qTokens.length < cTokens.length || q !== c)) {
-        const padded = ` ${c} `;
-        if (padded.includes(` ${q} `) || padded.includes(` ${qTokens.slice().reverse().join(" ")} `)) {
-            score = Math.max(score, 0.95);
-        }
+    const aligned = alignTokens(qTokens, cTokens);
+    const queryStrong = new Array(qTokens.length).fill(false);
+    const candidateStrong = new Array(cTokens.length).fill(false);
+    let strongSum = 0;
+    let strongCount = 0;
+    for (const pair of aligned) {
+        if (pair.similarity < STRONG_TOKEN_SIM)
+            continue;
+        queryStrong[pair.queryIndex] = true;
+        candidateStrong[pair.candidateIndex] = true;
+        strongSum += pair.similarity;
+        strongCount++;
     }
-    // All query tokens exactly present (any order).
-    if (boostEligible && qTokens.every((t) => cTokens.includes(t))) {
-        score = Math.max(score, qTokens.length === cTokens.length ? 0.98 : 0.95);
+    const queryCoverage = queryStrong.filter(Boolean).length / qTokens.length;
+    const candidateCoverage = candidateStrong.filter(Boolean).length / cTokens.length;
+    const quality = strongCount === 0 ? 0 : strongSum / strongCount;
+    const coverage = queryCoverage + candidateCoverage === 0
+        ? 0
+        : (2 * queryCoverage * candidateCoverage) / (queryCoverage + candidateCoverage);
+    let score = quality * coverage;
+    // Every query token has a strong exclusive match: treat as a high-confidence partial
+    // or full hit (e.g. "Dawood Ibrahim" vs "Dawood Ibrahim Kaskar", typos, reordered tokens).
+    if (queryCoverage === 1 && qTokens.some((t) => t.length >= MIN_FUZZY_TOKEN_LEN)) {
+        score = Math.max(score, qTokens.length === cTokens.length && candidateCoverage === 1 ? 0.98 : 0.95);
     }
     return Math.min(99, Math.round(score * 100));
 }
