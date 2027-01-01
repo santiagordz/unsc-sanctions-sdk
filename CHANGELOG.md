@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `normalizeName` strips parenthetical segments and orphan parentheses on both query and candidate, so `ABZAR CO.)` / `ABZAR CO.` / `ABZAR CO` score identically against listed `ABZAR … CO. (BK CO.)`.
 - Transliteration table covers Yusuf/Yousef/Youssef, Said/Saeed/Sayed/Sayyid, and other live-list vowel variants (Yunus/Younis, Ayman/Aiman, Usman/Othman, Suleiman/Sulayman, …) without a generic vowel fold.
 - Single-word product-rule cap counts words the user wrote (articles + corporate suffixes ignored) before abu-join, so `Abu Omar` can clear 80 while `Omar` / `Al Omar` / `ABZAR CO` stay ≤79.
+- Particles (`abu`, `bin`, `al`, …) align and count as written words but do not add match quality. A single original-form edit cannot clear 80 unless another content token is an exact or canonical match (`Abu Khalid` no longer hits `Abu Khalil`).
 - Containment boost now also requires candidate coverage (first+last or ≥ 2/3 content tokens), so shared middle tokens like `"Ibrahim Hassan"` inside a longer listed name stay below default `minScore`.
 - Apostrophes inside names no longer split tokens (`SAB'AWI` → `sabawi`).
 - `parseConsolidatedXml` rejects truncated or unclosed XML instead of returning a silently incomplete list.

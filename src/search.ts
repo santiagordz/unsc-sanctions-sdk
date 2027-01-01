@@ -350,6 +350,7 @@ function scoreTokenSequences(
   const candidateBoost = new Array<boolean>(cTokens.length).fill(false);
   let strongSum = 0;
   let strongCount = 0;
+  let contentBoost = 0;
   for (const pair of aligned) {
     if (pair.grade === "none" || pair.similarity <= 0) continue;
     queryCovered[pair.queryIndex] = true;
@@ -358,8 +359,13 @@ function scoreTokenSequences(
       queryBoost[pair.queryIndex] = true;
       candidateBoost[pair.candidateIndex] = true;
     }
+    // Particles align and count as written words, but they are not match evidence.
+    const qTok = qTokens[pair.queryIndex];
+    const cTok = cTokens[pair.candidateIndex];
+    if (isParticle(qTok) || isParticle(cTok)) continue;
     strongSum += pair.similarity;
     strongCount++;
+    if (pair.grade === "boost") contentBoost++;
   }
 
   const queryCoverage = qIdx.filter((i) => queryCovered[i]).length / qIdx.length;
@@ -375,6 +381,12 @@ function scoreTokenSequences(
   let score = quality * coverage;
 
   if (singleContentQuery) {
+    return Math.min(79, Math.round(score * 100));
+  }
+
+  // A 1-edit is never enough by itself: without a boost-grade content token
+  // (exact or canonical), the score stays under the default minScore.
+  if (contentBoost === 0) {
     return Math.min(79, Math.round(score * 100));
   }
 
@@ -404,7 +416,8 @@ function scoreTokenSequences(
  *   still matches while `Omar` still aligns to the `omar` token inside `Abu Omar`.
  * - Align tokens 1:1; boost-grade pairs are exact or documented transliteration
  *   canonical equality. Original-form 1-edit (tokens longer than 5 letters) is a
- *   weaker coverage match only.
+ *   weaker coverage match and cannot clear 80 unless another content token is
+ *   boost-grade. Particles align but do not add quality.
  * - Score = quality × harmonicMean(queryCoverage, candidateCoverage) over content tokens.
  * - Particles and corporate suffixes (CO/LTD/LLC/…) do not dilute coverage.
  * - Product rule: a query with only one user-written content word (after dropping

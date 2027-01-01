@@ -33,7 +33,8 @@ export declare function normalizeIdentifier(input: string): string;
  *   still matches while `Omar` still aligns to the `omar` token inside `Abu Omar`.
  * - Align tokens 1:1; boost-grade pairs are exact or documented transliteration
  *   canonical equality. Original-form 1-edit (tokens longer than 5 letters) is a
- *   weaker coverage match only.
+ *   weaker coverage match and cannot clear 80 unless another content token is
+ *   boost-grade. Particles align but do not add quality.
  * - Score = quality × harmonicMean(queryCoverage, candidateCoverage) over content tokens.
  * - Particles and corporate suffixes (CO/LTD/LLC/…) do not dilute coverage.
  * - Product rule: a query with only one user-written content word (after dropping
