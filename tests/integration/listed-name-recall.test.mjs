@@ -63,7 +63,7 @@ test("every multi-token fixture primary/variant still matches at minScore 80", (
     ref: "CDe.001",
     kind: "accent",
   });
-  assert.ok(queries.length >= 20, `expected many multi-token recall queries, got ${queries.length}`);
+  assert.ok(queries.length >= 30, `expected many recall queries, got ${queries.length}`);
 
   let min = 100;
   for (const { q, ref, kind } of queries) {

@@ -71,7 +71,7 @@ test("fixture primary names, first aliases, reversed tokens, casing and accent v
     q: "Forces Démocratiques Alliées-Armée Nationale de Libération de l'Ouganda",
     ref: "CDe.001",
   });
-  assert.ok(multi.length >= 15);
+  assert.ok(multi.length >= 20);
   for (const { q, ref } of multi) {
     const res = searchConsolidatedList(list, { name: q, limit: 8 });
     const hit = res.matches.find((m) => m.referenceNumber === ref);

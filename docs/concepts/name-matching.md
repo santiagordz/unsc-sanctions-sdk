@@ -20,7 +20,7 @@ Document numbers use `normalizeIdentifier`, which keeps only letters and digits 
 
 - Identical normalized **multi-token** strings score `100`.
 - Empty normalized input on either side scores `0`.
-- Otherwise tokens are aligned 1:1 (greedy exclusive matching). A pair is strong when it is exact, a 1-edit typo with high string similarity, or the same phonetic consonant skeleton with comparable lengths (so `Mohammed`≈`Muhammad`, `Osama`≈`Usama`). Open-ended prefixes are not strong (`Ming`≠`MINING`, `John`≠`JOHNSON`).
+- Otherwise tokens are aligned 1:1 (greedy exclusive matching). A pair is strong when it is exact, the same form after documented transliteration canonicalization (`Mohammed`≈`Muhammad`, `Osama`≈`Usama`, `Gaddafi`≈`Qadhafi`, `Hussein`≈`Husain`, `Abdul`≈`Abdel`), or a 1-edit typo on those canonical forms. There is no generic consonant-skeleton fold. Open-ended prefixes are not strong (`Ming`≠`MINING`, `John`≠`JOHNSON`).
 - Particles such as `bin` / `al` / `ibn` / `de` may match each other but do not dilute content-token coverage.
 - The base score is `quality × harmonicMean(queryCoverage, candidateCoverage)` over content tokens.
 - **Product rule:** after normalize + dropping particles, a single-token query never scores above `79` — including exact equality with a one-word listed name/alias (`Hassan`, `John`, `LET`). It can still appear when `minScore` is lowered, but it is never a strong hit. Screen with a full name for a strong match.

@@ -2,6 +2,7 @@
  * unsc-sanctions-sdk – deterministic screening / search engine.
  */
 import { UNSCValidationError } from "./errors.js";
+import { canonicalizeNameToken } from "./transliteration.js";
 /** Default `minScore` applied when a `name` is given. */
 export const DEFAULT_MIN_SCORE = 80;
 /**
@@ -109,16 +110,8 @@ function jaroWinkler(a, b) {
 }
 /** Minimum pairwise token similarity to count as a "strong" aligned match. */
 const STRONG_TOKEN_SIM = 0.9;
-/** Hard floor on token length ratio for any fuzzy / phonetic pair. */
+/** Hard floor on token length ratio for any fuzzy / transliteration pair. */
 const MIN_TOKEN_LEN_RATIO = 0.65;
-/** Phonetic pairs also need lengths this close (blocks ming/mining). */
-const MIN_PHONETIC_LEN_RATIO = 0.7;
-/**
- * Phonetic pairs this close in length may participate in containment boosts
- * (Osama/Usama). Looser phonetic pairs (Hassan/Hussain) still align as strong
- * for base score but do not unlock the ≥95 boost alone.
- */
-const MIN_BOOST_PHONETIC_LEN_RATIO = 0.95;
 /**
  * Name particles that may appear in Arabic / Romance names. They can match each
  * other but do not dilute content-token coverage when left unmatched on one side.
@@ -154,64 +147,32 @@ function stringSimilarity(a, b) {
     const lev = 1 - levenshtein(a, b) / Math.max(a.length, b.length);
     return Math.max(jaroWinkler(a, b), lev);
 }
-/**
- * Consonant-skeleton key for Arabic/Latin transliteration pairs
- * (mohammed≈muhammad, osama≈usama, taiba≈tayyiba) without a case blacklist.
- */
-function nameTokenKey(token) {
-    const s = token
-        .toLowerCase()
-        .replace(/kh/g, "x")
-        .replace(/gh/g, "g")
-        .replace(/ph/g, "f")
-        .replace(/sh/g, "s")
-        .replace(/ch/g, "c")
-        .replace(/qu/g, "k")
-        .replace(/yy/g, "y")
-        .replace(/y/g, "i");
-    let out = "";
-    for (let i = 0; i < s.length; i++) {
-        const ch = s[i];
-        if ("aeiou".includes(ch)) {
-            if (i === 0)
-                out += "a";
-            continue;
-        }
-        if (ch !== out[out.length - 1])
-            out += ch;
-    }
-    return out;
-}
 function isParticle(token) {
     return NAME_PARTICLES.has(token);
 }
 /**
  * Pairwise token match for 1:1 alignment.
- * Strong matches come from exact equality, tight 1-edit typos, or phonetic
- * transliteration with comparable lengths. Open-ended prefix matching is not
- * used (it caused Ming→MINING / John→JOHNSON false positives).
- * `boost` grade is exact / 1-edit / near-equal-length phonetic; looser phonetic
- * still counts as strong for the base score but not for containment boosts.
+ * Strong matches come from exact equality, documented transliteration canonical
+ * equality, or a tight 1-edit typo on the canonical forms. There is no generic
+ * consonant-skeleton fold (it caused omar≈amru / abbas≈absi false positives).
  */
 function tokenPairMatch(a, b) {
     if (a === b)
         return { similarity: 1, grade: "boost" };
     if (Math.min(a.length, b.length) < MIN_FUZZY_TOKEN_LEN)
         return { similarity: 0, grade: "none" };
-    const maxLen = Math.max(a.length, b.length);
-    const ratio = Math.min(a.length, b.length) / maxLen;
+    const ca = canonicalizeNameToken(a);
+    const cb = canonicalizeNameToken(b);
+    if (ca === cb)
+        return { similarity: 0.96, grade: "boost" };
+    const maxLen = Math.max(ca.length, cb.length);
+    const ratio = Math.min(ca.length, cb.length) / maxLen;
     if (ratio < MIN_TOKEN_LEN_RATIO)
         return { similarity: 0, grade: "none" };
-    if (nameTokenKey(a) === nameTokenKey(b) && ratio >= MIN_PHONETIC_LEN_RATIO) {
-        return {
-            similarity: 0.92,
-            grade: ratio >= MIN_BOOST_PHONETIC_LEN_RATIO ? "boost" : "phonetic",
-        };
-    }
-    const dist = levenshtein(a, b);
-    const sim = stringSimilarity(a, b);
-    // Tight character typos only (dawod/dawood, laden/ladin). Two-edit JW pairs like
-    // martinez/marine stay below the strong floor.
+    const dist = levenshtein(ca, cb);
+    const sim = stringSimilarity(ca, cb);
+    // Tight character typos only on canonical forms (laden/ladin, dawod/dawood after
+    // double-letter collapse). Two-edit JW pairs like martinez/marine stay out.
     if (sim >= STRONG_TOKEN_SIM && dist <= 1 && ratio >= 0.7) {
         return { similarity: Math.max(sim, STRONG_TOKEN_SIM), grade: "boost" };
     }
@@ -260,14 +221,15 @@ function contentTokenIndexes(tokens) {
  * Both inputs are normalized internally.
  *
  * Design:
- * - Align tokens 1:1; only strong pairs count (exact, 1-edit typo, or phonetic fold).
+ * - Align tokens 1:1; only strong pairs count (exact, documented transliteration canonical
+ *   equality, or a 1-edit typo on canonical forms).
  * - Score = quality × harmonicMean(queryCoverage, candidateCoverage) over content tokens.
  * - Particles (bin/al/…) are optional and do not dilute coverage.
  * - Product rule: after normalize + dropping particles, a single-token query never scores
  *   above 79 — including exact equality with a one-word listed name/alias. It can still
  *   surface when the caller lowers minScore, but it is never a strong hit.
- * - Containment boost (≥95) requires full query content coverage and boost-grade candidate
- *   coverage (endpoints or ≥ 2/3). Loose phonetic pairs (Hassan/Hussain) do not unlock it.
+ * - Containment boost (≥95) requires full query content coverage and candidate coverage
+ *   via endpoints or ≥ 2/3 of content tokens.
  */
 export function nameSimilarity(query, candidate) {
     if (typeof query !== "string" || typeof candidate !== "string") {
@@ -318,9 +280,9 @@ export function nameSimilarity(query, candidate) {
     if (singleContentQuery) {
         return Math.min(79, Math.round(score * 100));
     }
-    // Multi-token containment boost. Full query content coverage alone is not enough.
-    // Boost-grade candidate coverage (≥ 2/3) or boost-grade first+last endpoints required
-    // so Hassan≈Hussain + Ali inside OMAR ALI HUSSAIN does not clear minScore by itself.
+    // Multi-token containment boost. Full query content coverage alone is not enough
+    // (shared middle tokens inside a longer listed name). Require candidate coverage
+    // ≥ 2/3 or first+last content endpoints.
     if (queryCoverage === 1 && qIdx.some((i) => qTokens[i].length >= MIN_FUZZY_TOKEN_LEN)) {
         const first = cIdx[0];
         const last = cIdx[cIdx.length - 1];

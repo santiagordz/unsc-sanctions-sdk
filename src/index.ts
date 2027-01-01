@@ -21,6 +21,11 @@ export {
   DEFAULT_MIN_SCORE,
   MAX_NAME_LENGTH,
 } from "./search.js";
+export {
+  canonicalizeNameToken,
+  TRANSLITERATION_SYNONYM_GROUPS,
+  TRANSLITERATION_REWRITE_RULES,
+} from "./transliteration.js";
 export { UNSCError, UNSCHTTPError, UNSCValidationError } from "./errors.js";
 export type {
   UnscLanguage,

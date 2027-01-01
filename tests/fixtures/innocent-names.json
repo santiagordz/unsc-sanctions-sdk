@@ -1,5 +1,5 @@
 {
-  "description": "Common / 'innocent' names for false-positive screening. Names are never removed for scoring high. One-word queries are capped at 79 even when they exactly equal a listed primary/alias (product rule). Multi-word names that still clear minScore via reorder, first+last, or boost-grade transliteration of a real listed name are expectedRelatedListedHits.",
+  "description": "Common / 'innocent' names for false-positive screening. One-word queries are capped at 79 even when exact. Multi-word names that clear minScore via reorder, first+last, or documented transliteration of a real listed name are expectedRelatedListedHits.",
   "validatedAgainst": {
     "dateGenerated": "2027-01-01T00:00:07.124Z",
     "individualCount": 733,
@@ -73,6 +73,13 @@
       "matchedOn": "alias"
     },
     {
+      "name": "Hassan Rahman",
+      "score": 95,
+      "ref": "TAi.096",
+      "matched": "MOHAMMAD HASAN RAHMANI",
+      "matchedOn": "name"
+    },
+    {
       "name": "Khalid Hassan",
       "score": 95,
       "ref": "QDi.337",
@@ -116,10 +123,10 @@
     },
     {
       "name": "Ahmed Hassan",
-      "score": 95,
-      "ref": "CDi.040",
-      "matched": "AHMAD MAHMOOD HASSAN",
-      "matchedOn": "name"
+      "score": 98,
+      "ref": "QDi.192",
+      "matched": "Ahmad Hasan",
+      "matchedOn": "alias"
     }
   ],
   "note": "Product rule: after normalize + dropping particles, a one-word query never scores above 79 — including exact equality with a listed one-word name/alias. It can still appear when minScore is lowered, but it is never a strong hit.",
@@ -518,10 +525,10 @@
     "James Omar Wilson"
   ],
   "scoreDistributionAtValidation": {
-    "ge80": 8,
-    "b75": 12,
-    "b50": 124,
-    "lt50": 248
+    "ge80": 9,
+    "b75": 11,
+    "b50": 110,
+    "lt50": 262
   },
   "maxScoreAtValidation": 99,
   "maxScoreExample": {

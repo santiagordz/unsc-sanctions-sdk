@@ -22,14 +22,15 @@ export declare function normalizeIdentifier(input: string): string;
  * Both inputs are normalized internally.
  *
  * Design:
- * - Align tokens 1:1; only strong pairs count (exact, 1-edit typo, or phonetic fold).
+ * - Align tokens 1:1; only strong pairs count (exact, documented transliteration canonical
+ *   equality, or a 1-edit typo on canonical forms).
  * - Score = quality × harmonicMean(queryCoverage, candidateCoverage) over content tokens.
  * - Particles (bin/al/…) are optional and do not dilute coverage.
  * - Product rule: after normalize + dropping particles, a single-token query never scores
  *   above 79 — including exact equality with a one-word listed name/alias. It can still
  *   surface when the caller lowers minScore, but it is never a strong hit.
- * - Containment boost (≥95) requires full query content coverage and boost-grade candidate
- *   coverage (endpoints or ≥ 2/3). Loose phonetic pairs (Hassan/Hussain) do not unlock it.
+ * - Containment boost (≥95) requires full query content coverage and candidate coverage
+ *   via endpoints or ≥ 2/3 of content tokens.
  */
 export declare function nameSimilarity(query: string, candidate: string): number;
 /**
