@@ -8,29 +8,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { UNSCSanctionsClient, searchConsolidatedList, normalizeName } from "../../dist/index.js";
 
-const PARTICLES = new Set([
-  "bin",
-  "bint",
-  "ibn",
-  "al",
-  "el",
-  "ul",
-  "ud",
-  "abd",
-  "abu",
-  "umm",
-  "ben",
-  "von",
-  "van",
-  "de",
-  "da",
-  "di",
-  "del",
-  "la",
-  "le",
-]);
-
-/** Mirrors src/search.ts corporate suffixes — non-content for the product rule. */
+/**
+ * Mirrors src/search.ts queryCapContentIndexes: the ≤79 product-rule cap counts
+ * words the user wrote, ignoring only articles and corporate suffixes (not abu).
+ */
+const CAP_ARTICLES = new Set(["al", "el", "la", "le", "ul", "ud"]);
 const CORPORATE_SUFFIXES = new Set([
   "co",
   "ltd",
@@ -55,7 +37,7 @@ const CORPORATE_SUFFIXES = new Set([
 
 function contentTokenCount(name) {
   const tokens = normalizeName(name).split(" ").filter(Boolean);
-  const content = tokens.filter((t) => !PARTICLES.has(t) && !CORPORATE_SUFFIXES.has(t));
+  const content = tokens.filter((t) => !CAP_ARTICLES.has(t) && !CORPORATE_SUFFIXES.has(t));
   return (content.length > 0 ? content : tokens).length;
 }
 

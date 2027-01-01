@@ -29,14 +29,17 @@ export declare function normalizeIdentifier(input: string): string;
  * Both inputs are normalized internally.
  *
  * Design:
- * - Particle compounds are joined before alignment (`abu bakr` ↔ `abubakar`).
+ * - Score is the max of abu-joined and unjoined alignments so `Abubakar`↔`Abu Bakr`
+ *   still matches while `Omar` still aligns to the `omar` token inside `Abu Omar`.
  * - Align tokens 1:1; boost-grade pairs are exact or documented transliteration
  *   canonical equality. Original-form 1-edit (tokens longer than 5 letters) is a
  *   weaker coverage match only.
  * - Score = quality × harmonicMean(queryCoverage, candidateCoverage) over content tokens.
  * - Particles and corporate suffixes (CO/LTD/LLC/…) do not dilute coverage.
- * - Product rule: after normalize + dropping non-content tokens, a single-token query
- *   never scores above 79 — including exact equality with a one-word listed name/alias.
+ * - Product rule: a query with only one user-written content word (after dropping
+ *   articles `al`/`el` and corporate suffixes, but **before** abu-join) never
+ *   scores above 79. `Abu Omar` has two written words so it can clear 80; `Omar`,
+ *   `Al Omar`, and `ABZAR CO` stay capped.
  * - Containment boost (≥95) requires full boost-grade query coverage and candidate
  *   boost coverage via endpoints or ≥ 2/3 of content tokens.
  */

@@ -100,15 +100,12 @@ test("Abu Bakr join still recalls Abubakar spelling at default minScore", () => 
   assert.ok(hit && hit.score >= 80, `score=${hit?.score}`);
 });
 
-test("abu join: exact Abu Omar equals listed ABU OMAR at the single-content cap 79", () => {
-  // Product rule (a): after joining abu+omar there is one content token → ≤79.
-  assert.equal(nameSimilarity("Abu Omar", "ABU OMAR"), 79);
-  assert.equal(searchConsolidatedList(list, { name: "Abu Omar" }).total, 0);
-  assert.ok(
-    searchConsolidatedList(list, { name: "Abu Omar", minScore: 70 }).matches.some(
-      (m) => m.referenceNumber === "QDi.OMAR" && m.score === 79
-    )
-  );
+test("abu join is for matching only: Abu Omar (two written words) clears minScore against ABU OMAR", () => {
+  // Round 7 clarifies Santi's rule: ≤79 counts pre-join written words (not post-join
+  // tokens). Articles/corporate still ignored. "Abu Omar" has two words → can clear 80.
+  assert.ok(nameSimilarity("Abu Omar", "ABU OMAR") >= 80);
+  const res = searchConsolidatedList(list, { name: "Abu Omar" });
+  assert.ok(res.matches.some((m) => m.referenceNumber === "QDi.OMAR" && m.score >= 80));
 });
 
 test("innocent two-word company queries stay below default minScore", () => {

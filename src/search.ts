@@ -160,8 +160,18 @@ const CORPORATE_SUFFIXES = new Set([
   "llp",
 ]);
 
+/**
+ * Articles ignored when deciding the single-word product-rule cap.
+ * Joinable particles like `abu` still count as words the user wrote.
+ */
+const NAME_ARTICLES = new Set(["al", "el", "la", "le", "ul", "ud"]);
+
 function isParticle(token: string): boolean {
   return NAME_PARTICLES.has(token);
+}
+
+function isArticle(token: string): boolean {
+  return NAME_ARTICLES.has(token);
 }
 
 function isCorporateSuffix(token: string): boolean {
@@ -170,6 +180,15 @@ function isCorporateSuffix(token: string): boolean {
 
 function isNonContent(token: string): boolean {
   return isParticle(token) || isCorporateSuffix(token);
+}
+
+/** Content words for the ≤79 product-rule cap (articles + corporate suffixes only). */
+function queryCapContentIndexes(tokens: string[]): number[] {
+  const content = tokens
+    .map((t, i) => ({ t, i }))
+    .filter(({ t }) => !isArticle(t) && !isCorporateSuffix(t))
+    .map(({ i }) => i);
+  return content.length > 0 ? content : tokens.map((_, i) => i);
 }
 
 function isJoinableParticle(token: string): boolean {
@@ -291,49 +310,38 @@ function contentTokenIndexes(tokens: string[]): number[] {
 }
 
 /**
- * Computes a similarity score, 0–100, between a query name and a candidate name.
- * Both inputs are normalized internally.
- *
- * Design:
- * - Particle compounds are joined before alignment (`abu bakr` ↔ `abubakar`).
- * - Align tokens 1:1; boost-grade pairs are exact or documented transliteration
- *   canonical equality. Original-form 1-edit (tokens longer than 5 letters) is a
- *   weaker coverage match only.
- * - Score = quality × harmonicMean(queryCoverage, candidateCoverage) over content tokens.
- * - Particles and corporate suffixes (CO/LTD/LLC/…) do not dilute coverage.
- * - Product rule: after normalize + dropping non-content tokens, a single-token query
- *   never scores above 79 — including exact equality with a one-word listed name/alias.
- * - Containment boost (≥95) requires full boost-grade query coverage and candidate
- *   boost coverage via endpoints or ≥ 2/3 of content tokens.
+ * Query-side content for coverage: joinable particles the user wrote (`abu`)
+ * must be matched (otherwise `Abu Hassan` would clear 80 against bare `Hassan`).
+ * Other particles and corporate suffixes stay optional.
  */
-export function nameSimilarity(query: string, candidate: string): number {
-  if (typeof query !== "string" || typeof candidate !== "string") {
-    throw new UNSCValidationError("nameSimilarity arguments must be strings.", "name", query);
-  }
-  assertNameLength(query, "name");
-  assertNameLength(candidate, "name");
+function queryCoverageContentIndexes(tokens: string[]): number[] {
+  const content = tokens
+    .map((t, i) => ({ t, i }))
+    .filter(({ t }) => isJoinableParticle(t) || !isNonContent(t))
+    .map(({ i }) => i);
+  return content.length > 0 ? content : tokens.map((_, i) => i);
+}
 
-  const q = normalizeName(query);
-  const c = normalizeName(candidate);
-  if (!q || !c) return 0;
-
-  const qRaw = q.split(" ");
-  const cRaw = c.split(" ");
-  const qTokens = normalizeTokenSequence(qRaw);
-  const cTokens = normalizeTokenSequence(cRaw);
-  const qIdx = contentTokenIndexes(qTokens);
+/**
+ * Score one already-normalized token sequence pair. `singleContentQuery` is
+ * decided from the pre-join query words (product rule).
+ */
+function scoreTokenSequences(
+  qTokens: string[],
+  cTokens: string[],
+  singleContentQuery: boolean
+): number {
+  const qIdx = queryCoverageContentIndexes(qTokens);
   const cIdx = contentTokenIndexes(cTokens);
-  const singleContentQuery = qIdx.length === 1;
 
-  // Exact normalized equality still respects the single-content product rule.
-  // Compare joined sequences so `Abu Bakr X` equals `Abubakr X` after joining.
   const qJoined = qTokens.join(" ");
   const cJoined = cTokens.join(" ");
-  if (qJoined === cJoined || q === c) return singleContentQuery ? 79 : 100;
+  if (qJoined === cJoined) return singleContentQuery ? 79 : 100;
 
-  // A short single-token query ("the", "a", "lee") must not score highly just because
-  // that token appears inside a longer listed name.
-  if (singleContentQuery && qTokens[qIdx[0]].length < MIN_FUZZY_TOKEN_LEN) return 0;
+  if (singleContentQuery) {
+    const only = qTokens[qIdx[0]] ?? qTokens[0];
+    if (!only || only.length < MIN_FUZZY_TOKEN_LEN) return 0;
+  }
 
   const aligned = alignTokens(qTokens, cTokens);
   const queryCovered = new Array<boolean>(qTokens.length).fill(false);
@@ -344,7 +352,6 @@ export function nameSimilarity(query: string, candidate: string): number {
   let strongCount = 0;
   for (const pair of aligned) {
     if (pair.grade === "none" || pair.similarity <= 0) continue;
-    // Weak pairs count toward coverage/quality but not toward the ≥95 boost gate.
     queryCovered[pair.queryIndex] = true;
     candidateCovered[pair.candidateIndex] = true;
     if (pair.grade === "boost") {
@@ -371,9 +378,6 @@ export function nameSimilarity(query: string, candidate: string): number {
     return Math.min(79, Math.round(score * 100));
   }
 
-  // Multi-token containment boost. Requires boost-grade coverage of every query
-  // content token (weak 1-edit pairs do not qualify) plus candidate coverage
-  // ≥ 2/3 or first+last content endpoints.
   if (
     queryBoostCoverage === 1 &&
     qIdx.some((i) => qTokens[i].length >= MIN_FUZZY_TOKEN_LEN)
@@ -389,6 +393,56 @@ export function nameSimilarity(query: string, candidate: string): number {
   }
 
   return Math.min(99, Math.round(score * 100));
+}
+
+/**
+ * Computes a similarity score, 0–100, between a query name and a candidate name.
+ * Both inputs are normalized internally.
+ *
+ * Design:
+ * - Score is the max of abu-joined and unjoined alignments so `Abubakar`↔`Abu Bakr`
+ *   still matches while `Omar` still aligns to the `omar` token inside `Abu Omar`.
+ * - Align tokens 1:1; boost-grade pairs are exact or documented transliteration
+ *   canonical equality. Original-form 1-edit (tokens longer than 5 letters) is a
+ *   weaker coverage match only.
+ * - Score = quality × harmonicMean(queryCoverage, candidateCoverage) over content tokens.
+ * - Particles and corporate suffixes (CO/LTD/LLC/…) do not dilute coverage.
+ * - Product rule: a query with only one user-written content word (after dropping
+ *   articles `al`/`el` and corporate suffixes, but **before** abu-join) never
+ *   scores above 79. `Abu Omar` has two written words so it can clear 80; `Omar`,
+ *   `Al Omar`, and `ABZAR CO` stay capped.
+ * - Containment boost (≥95) requires full boost-grade query coverage and candidate
+ *   boost coverage via endpoints or ≥ 2/3 of content tokens.
+ */
+export function nameSimilarity(query: string, candidate: string): number {
+  if (typeof query !== "string" || typeof candidate !== "string") {
+    throw new UNSCValidationError("nameSimilarity arguments must be strings.", "name", query);
+  }
+  assertNameLength(query, "name");
+  assertNameLength(candidate, "name");
+
+  const q = normalizeName(query);
+  const c = normalizeName(candidate);
+  if (!q || !c) return 0;
+
+  const qRaw = q.split(" ");
+  const cRaw = c.split(" ");
+  // Cap uses the words the user wrote (pre-join), ignoring only articles + corporate.
+  const qCapIdx = queryCapContentIndexes(qRaw);
+  const singleContentQuery = qCapIdx.length === 1;
+
+  if (q === c) return singleContentQuery ? 79 : 100;
+
+  const shortCapToken = qRaw[qCapIdx[0]];
+  if (singleContentQuery && shortCapToken && shortCapToken.length < MIN_FUZZY_TOKEN_LEN) return 0;
+
+  const joined = scoreTokenSequences(
+    normalizeTokenSequence(qRaw),
+    normalizeTokenSequence(cRaw),
+    singleContentQuery
+  );
+  const unjoined = scoreTokenSequences(qRaw, cRaw, singleContentQuery);
+  return Math.max(joined, unjoined);
 }
 
 // ─── Validation ───────────────────────────────────────────────────────────────

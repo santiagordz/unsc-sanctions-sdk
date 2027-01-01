@@ -4,8 +4,9 @@
  * Tokens are canonicalized with a documented synonym table plus ordered digraph
  * rewrites, then compared with strict character equality for boost-grade matches.
  * Legitimate spelling variants that are not rewrite-equivalent live in the
- * synonym table (laden/ladin, bakr/bakar, abubakr/abubakar, …). A generic
- * consonant-skeleton fold is intentionally not used.
+ * synonym table (laden/ladin, bakr/bakar, abubakr/abubakar, yusuf/yousef, …).
+ * A generic consonant-skeleton fold is intentionally not used (it collapsed
+ * unrelated pairs such as omar≈amir).
  */
 
 /** Synonym groups → first entry is the canonical form. */
@@ -24,6 +25,24 @@ export const TRANSLITERATION_SYNONYM_GROUPS: readonly (readonly string[])[] = [
   // Bakr / Bakar and joined Abu Bakr forms
   ["bakr", "bakar", "baker"],
   ["abubakr", "abubakar", "abubaker", "aboubakr", "aboubaker"],
+  // Yusuf / Yousef family (rewrites alone yield iusuf vs iusef)
+  ["yusuf", "yousef", "youssef", "yusef", "yousuf", "yosef"],
+  // Said / Saeed / Sayed family
+  ["said", "saeed", "sayed", "sayyid", "sayeed", "syed", "saied"],
+  // Other live-list vowel variants that diverge after digraph rewrites
+  ["yunus", "younis", "younes", "yonis", "yunes"],
+  ["ayman", "aiman", "aymen"],
+  ["usman", "osman", "othman", "uthman", "ousman"],
+  ["suleiman", "sulayman", "sulaiman", "sleiman"],
+  ["ismail", "ismael", "ishmael"],
+  ["salim", "saleem", "seleem"],
+  ["tariq", "tareq", "tarek"],
+  ["yahya", "yehya", "yahia"],
+  ["musa", "moussa", "moosa"],
+  ["dawud", "dawood", "daoud", "daud"],
+  ["maryam", "mariam", "maryem"],
+  ["khalid", "khaled"],
+  ["qasim", "kasim", "cassim"],
   // Common list typos that are one edit only after digraph rewrites
   ["ntaganda", "taganda"],
   ["nureldine", "nourredine", "nourreldine", "noureddine"],

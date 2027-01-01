@@ -5,28 +5,8 @@ import { fixture } from "../helpers.mjs";
 
 const list = parseConsolidatedXml(fixture("consolidated_sample.xml"));
 
-const PARTICLES = new Set([
-  "bin",
-  "bint",
-  "ibn",
-  "al",
-  "el",
-  "ul",
-  "ud",
-  "abd",
-  "abu",
-  "umm",
-  "ben",
-  "von",
-  "van",
-  "de",
-  "da",
-  "di",
-  "del",
-  "la",
-  "le",
-]);
-
+/** Cap content: articles + corporate only (abu counts as a written word). */
+const CAP_ARTICLES = new Set(["al", "el", "la", "le", "ul", "ud"]);
 const CORPORATE_SUFFIXES = new Set([
   "co",
   "ltd",
@@ -51,9 +31,10 @@ const CORPORATE_SUFFIXES = new Set([
 
 function contentTokenCount(name) {
   const tokens = normalizeName(name).split(" ").filter(Boolean);
-  const content = tokens.filter((t) => !PARTICLES.has(t) && !CORPORATE_SUFFIXES.has(t));
+  const content = tokens.filter((t) => !CAP_ARTICLES.has(t) && !CORPORATE_SUFFIXES.has(t));
   return (content.length > 0 ? content : tokens).length;
 }
+
 
 test("every multi-token fixture primary/variant still matches at minScore 80", () => {
   const queries = [];
